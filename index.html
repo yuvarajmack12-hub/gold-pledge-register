@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gold Pledge Register</title>
+<meta name="theme-color" content="#6e1a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gold Register">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm, trustworthy shop register; quick to use one-handed on a phone
+   IDEA   the pawn-shop pledge ledger: a maroon cover band, ruled entries, a gold seal
+   PICTURE the register itself, with this month's totals stamped on the cover
+   COLOUR maroon cover, white pages, gold accent for money and the seal
+   LAYOUT cover band with tabs, one column of content, tables stack on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1f1a1b,#f2ece8);--mut:light-dark(#6d6462,#a89e9a);
+--line:light-dark(#ebe5e1,#2f2729);--soft:light-dark(#f7f3f1,#1c1618);
+--mar:light-dark(#6e1a2b,#3d1019);--mar2:light-dark(#561322,#2c0b12);
+--gold:#d6a53a;--gink:light-dark(#8a6212,#e8c065);--red:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Madurai",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:0;font-weight:600;cursor:pointer}
+.gold{background:var(--gold);color:#2a1a00}.gold:disabled{opacity:.55}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer}
+.ghost.dark{border-color:var(--line);color:var(--ink)}
+.danger{background:transparent;border:1px solid var(--red);color:var(--red)}
+.msg{color:var(--mut);font-size:14px;margin:6px 0 0}.msg.err{color:var(--red)}
+/* lock screen */
+.lock{min-height:100vh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,var(--mar),var(--mar2))}
+.pinbox{width:min(360px,100%);background:var(--bg);border-radius:20px;padding:32px 24px;display:grid;gap:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.seal{width:64px;height:64px;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 55%,#9b6f12);box-shadow:inset 0 -3px 6px rgba(0,0,0,.25),0 4px 12px rgba(150,100,10,.35);display:grid;place-items:center;color:#5a3c00;font-weight:700;font-size:20px}
+.pinbox h1{font-size:26px}.pinbox input{text-align:center;font-size:22px;letter-spacing:.3em}
+/* cover band */
+.top{background:linear-gradient(160deg,var(--mar),var(--mar2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 0}
+.linkbtn{background:none;border:0;color:var(--gink);font-weight:600;text-decoration:underline;cursor:pointer;min-height:40px}
+.steps{margin:8px 0 0;padding-left:22px;display:grid;gap:8px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar h1{font-size:clamp(22px,5vw,32px);flex:1}
+.bar .seal{width:38px;height:38px;margin:0;font-size:13px}
+.acts{display:flex;gap:8px}
+.sub{margin:10px 0 4px;color:#f3d9a0;font-size:14px}
+.gold-line{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:14px;color:#f0d6dc}
+.gold-line b{color:var(--gold);font-size:18px;white-space:nowrap}
+.gold-line .chg{font-size:12px;margin-left:4px;color:#f3d9a0}.gold-line .src{flex-basis:100%;font-size:12px;color:#e7c3cb;margin-top:-4px}
+.ghost.sm{min-height:32px;padding:0 12px;font-size:13px}
+.lbl{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:4px 0 16px}
+.stat b{display:block;font-size:clamp(20px,5vw,30px);line-height:1.1;white-space:nowrap}.stat span{font-size:13px;color:#f0d6dc}
+.stat.g b{color:var(--gold)}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}
+.tabs button{flex:none;background:none;border:0;color:#f0d6dc;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.tabs button.on{color:#fff;border-color:var(--gold)}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+.status{margin:0;padding:10px max(4vw,16px);background:var(--soft);color:var(--mut);font-size:14px;text-align:center}
+.preview{background:#fff4d6;color:#6b4b00}
+/* register */
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.filters #q{grid-column:span 2}
+.count{color:var(--mut);font-size:14px;margin:10px 0}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td .c{font-weight:600}td .s{color:var(--mut);font-size:13px}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13px;white-space:nowrap;margin:0 4px 4px 0}
+.wa{background:#25d366;color:#05371b;text-decoration:none}
+.money{color:var(--gink);font-weight:600}
+.pill.over{background:light-dark(#fde7e6,#3a1413);color:var(--red);border-color:var(--red)}
+.pill.soon{background:light-dark(#fff4d6,#3a2c08);color:var(--gink);border-color:var(--gold)}
+tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+/* form */
+.form{max-width:720px}.form h2{font-size:24px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.grid label,.photos .lbl{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.full{grid-column:1/-1}
+.photos{margin:16px 0;display:grid;gap:8px}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px}
+.th{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;font-size:12px;color:var(--mut);padding:0;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover}
+.th .rm{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}
+.upl{width:max-content;cursor:pointer}
+.formacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+/* reports */
+.rhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rhead h2{font-size:24px;flex:1}.rhead select{width:auto}
+.bar-c{display:flex;align-items:center;gap:8px}.bar-c i{display:block;height:10px;border-radius:5px;background:var(--gold);min-width:2px}
+.sec{margin:28px 0 10px;font-size:20px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(10,4,6,.6);display:grid;place-items:end center;z-index:20}
+.sheet{width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:20px}
+@media(min-width:700px){.ov{place-items:center}.sheet{border-radius:20px}}
+.sh-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}.sh-h h2{flex:1;font-size:24px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;font-size:22px;cursor:pointer}
+.dl{display:grid;grid-template-columns:8em 1fr;gap:6px 12px;margin:0 0 16px}.dl dt{color:var(--mut);font-size:14px}.dl dd{margin:0;overflow-wrap:anywhere}
+.big{width:100%;border-radius:12px;display:block}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:30;font-weight:600}
+@media(max-width:700px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}
+ .filters{grid-template-columns:1fr 1fr}.filters #q{grid-column:1/-1}
+ .grid{grid-template-columns:1fr}
+ table{font-size:15px}.stack thead{display:none}
+ .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}
+ .stack td:empty{display:none}
+ .stack tfoot tr{border:0}
+}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+</style>
+</head>
+<body>
+<div id="lock" class="lock">
+  <form id="pinForm" class="pinbox">
+    <div class="seal">₹</div>
+    <h1>Gold Pledge Register</h1>
+    <label for="pin" class="msg">Enter PIN to open</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button class="btn gold" type="submit" id="pinBtn">Open register</button>
+    <p id="pinMsg" class="msg"></p>
+    <button type="button" class="linkbtn instBtn" hidden>Install this app on your phone</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="bar"><div class="seal">₹</div><h1>Gold Pledge Register</h1>
+      <div class="acts"><button class="ghost instBtn" hidden>Install app</button><button id="refresh" class="ghost">Refresh</button><button id="lockBtn" class="ghost">Lock</button></div></div>
+    <p class="gold-line" id="goldLine" hidden></p>
+    <p class="sub" id="monthLabel"></p>
+    <div class="stats" id="stats"></div>
+    <nav class="tabs" id="tabs">
+      <button data-v="register" class="on">Register</button><button data-v="add">Add entry</button>
+      <button data-v="clients">Clients</button><button data-v="reports">Reports</button>
+    </nav>
+  </header>
+  <p id="status" class="status" hidden></p>
+  <main>
+    <section id="v-register" class="view on">
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search client, phone, firm" aria-label="Search">
+        <select id="fFirm" aria-label="Firm"></select>
+        <select id="fOp" aria-label="Operation"></select>
+        <input id="fMonth" type="month" aria-label="Month">
+        <select id="fStatus" aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Released</option><option>Renewed</option><option>Auctioned</option></select>
+        <select id="fComm" aria-label="Commission"><option value="">Any commission</option><option value="pending">Commission pending</option><option value="received">Commission received</option></select>
+        <select id="fDue" aria-label="Due"><option value="">Any due date</option><option value="over">Overdue</option><option value="soon">Due in 7 days</option></select>
+        <button id="clearF" class="ghost dark">Clear</button>
+      </div>
+      <p class="count" id="count"></p>
+      <table class="stack" id="regT">
+        <thead><tr><th>Date</th><th>Client</th><th>Operation</th><th class="n">Gold</th><th>Firm</th><th class="n">Loan</th><th>Due</th><th class="n">Commission</th><th class="n">Payout</th><th>Bill</th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table>
+      <div id="empty" class="empty" hidden></div>
+    </section>
+
+    <section id="v-add" class="view">
+      <form id="form" class="form" autocomplete="off">
+        <h2 id="formTitle">New entry</h2>
+        <div class="grid">
+          <label>Client name *<input name="client" list="dlClients" required></label>
+          <label>Date *<input name="date" type="date" required></label>
+          <label>Contact<input name="contact" type="tel" inputmode="tel"></label>
+          <label>Operation *<input name="op" list="dlOps" required placeholder="Pledge, Release, Renewal…"></label>
+          <label>Status<select name="status"><option>Active</option><option>Released</option><option>Renewed</option><option>Auctioned</option></select></label>
+          <label>Firm name<input name="firm" list="dlFirms"></label>
+          <label class="full">Client address<textarea name="address" rows="2"></textarea></label>
+          <label>Items pledged<input name="items" placeholder="e.g. 2 bangles, 1 chain"></label>
+          <label>Pieces<input name="pieces" type="number" step="1" min="0" inputmode="numeric"></label>
+          <label>Gross weight (g)<input name="weight" type="number" step="0.001" min="0" inputmode="decimal"></label>
+          <label>Net weight (g)<input name="netWeight" type="number" step="0.001" min="0" inputmode="decimal"></label>
+          <label>Karat<select name="karat"><option>24</option><option selected>22</option><option>20</option><option>18</option><option>14</option></select></label>
+          <label>Gold rate that day (₹ per g)<input name="goldRate" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Loan amount (₹)<input name="loan" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Due date<input name="due" type="date"></label>
+          <label>Rate of interest (%)<input name="rate" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Interest per<select name="ratePer"><option value="month">Month</option><option value="year">Year</option></select></label>
+          <p class="msg full" id="intPrev"></p>
+          <label>Commission (₹)<input name="commission" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Payout (₹)<input name="payout" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Commission received?<select name="commRcvd"><option>No</option><option>Yes</option></select></label>
+          <label>Commission received on<input name="commDate" type="date"></label>
+          <label>Release date<input name="releaseDate" type="date"></label>
+          <label>Amount paid at release (₹)<input name="releaseAmt" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+        </div>
+        <div class="photos">
+          <span class="lbl">Pledge bill photos</span>
+          <div id="thumbs" class="thumbs"></div>
+          <label class="btn ghost dark upl">Add bill photo<input id="photoIn" type="file" accept="image/*" multiple hidden></label>
+          <p id="upMsg" class="msg"></p>
+        </div>
+        <div class="formacts"><button class="btn gold" id="saveBtn" type="submit">Save entry</button><button class="btn ghost dark" type="button" id="cancelBtn">Cancel</button></div>
+      </form>
+    </section>
+
+    <section id="v-clients" class="view">
+      <input id="cq" type="search" placeholder="Search clients" aria-label="Search clients">
+      <p class="count" id="ccount"></p>
+      <table class="stack" id="cliT">
+        <thead><tr><th>Client</th><th>Contact</th><th>Address</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th class="n">Commission</th><th>Last visit</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="v-reports" class="view">
+      <div class="rhead"><h2 id="rTitle">Reports</h2><select id="rYear" aria-label="Year"></select></div>
+      <table class="stack" id="monT">
+        <thead><tr><th>Month</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th>Commission</th><th class="n">Payout</th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table>
+      <h3 class="sec">By firm</h3>
+      <table class="stack" id="firmT">
+        <thead><tr><th>Firm</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th>Commission</th><th class="n">Commission pending</th><th class="n">Payout</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3 class="sec">By operation</h3>
+      <div class="ops" id="opsBox"></div>
+      <p class="msg">For Excel: open the Google Sheet "Gold Pledge Register" and use File → Download → Microsoft Excel.</p>
+    </section>
+  </main>
+</div>
+
+<div id="ov" class="ov" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast" hidden></div>
+<datalist id="dlClients"></datalist><datalist id="dlFirms"></datalist><datalist id="dlOps"></datalist>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const gm = n => Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g';
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const fmtD = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const monName = (y, m) => new Date(y, m - 1, 1).toLocaleString('en-IN', {month: 'long', year: 'numeric'});
+const errText = e => String((e && e.message) || e || 'Something went wrong').replace(/^(Error|Exception):\s*/, '');
+const OPS = ['Pledge', 'Release', 'Renewal', 'Takeover', 'Part payment'];
+/* label each cell with its column name for the stacked phone layout */
+const cellLabels = new MutationObserver(() => {
+  for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
+    let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+    c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
+  }
+});
+cellLabels.observe(document.body, {childList: true, subtree: true});
+
+/* ---- server bridge (Apps Script) with a local preview stand-in ---- */
+const LIVE = typeof google !== 'undefined' && google.script && google.script.run;   // opened from the Google link
+const PREVIEW = !LIVE && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+const API_URL = 'https://script.google.com/macros/s/AKfycbxJt5FFE9EpFKSsA8ULWsrZ7vPJhIOuAAocVDNPfGkSoqMojO6RNixvQXVUMhMSkEc/exec';
+const mem = {};
+const mock = {
+  _all(){ try { return JSON.parse(localStorage.getItem('gpr_mock') || '[]'); } catch(e){ return []; } },
+  _put(a){ try { localStorage.setItem('gpr_mock', JSON.stringify(a)); } catch(e){} },
+  apiCheck(p){ if (p !== '1234') throw new Error('Wrong PIN (preview PIN is 1234)'); return true; },
+  apiList(p){ this.apiCheck(p); return this._all(); },
+  apiSave(p, r){ this.apiCheck(p); const a = this._all(); const now = Date.now(); const id = r.id || 'm' + now;
+    const i = a.findIndex(x => x.id === id); const rec = {...r, id, created: i >= 0 ? a[i].created : now, updated: now};
+    if (i >= 0) a[i] = rec; else a.push(rec); this._put(a); return rec; },
+  apiDelete(p, id){ this.apiCheck(p); this._put(this._all().filter(x => x.id !== id)); return true; },
+  apiUpload(p, d){ this.apiCheck(p); const id = 'ph' + Date.now() + Math.round(Math.random() * 1e6); mem[id] = d; return id; },
+  apiPhoto(p, id){ if (!mem[id]) throw new Error('Photo not found'); return mem[id]; },
+  apiTrashPhotos(){ return true; },
+  apiGoldRate(p){ this.apiCheck(p); return this._m || {k24: 13118, k22: 12025, k18: 9835, change22: 15, date: today(), src: 'Chennai market rate', sample: true}; },
+  apiSetGoldRate(p, k){ this.apiCheck(p); k = Math.round(+k || 0); if (!k) { this._m = null; return this.apiGoldRate(p); }
+    if (k < 1000 || k > 100000) throw new Error('Enter the 22K rate per gram, for example 12025');
+    this._m = {k22: k, k24: Math.round(k * 24 / 22), k18: Math.round(k * 18 / 22), date: today(), src: 'Rate set in the app for today', manual: true}; return this._m; }
+};
+const call = (fn, ...args) => new Promise((res, rej) => {
+  if (LIVE) google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+  else if (!PREVIEW) fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})})
+    .then(r => r.json(), () => { throw new Error('No internet connection. Please try again.'); })
+    .then(j => j && j.ok ? res(j.data) : rej(new Error((j && j.error) || 'Something went wrong')), rej);
+  else setTimeout(() => { try { res(mock[fn](...args)); } catch(e) { rej(e); } }, 200);
+});
+
+/* ---- state ---- */
+let gold = null, pin = '', rows = [], view = 'register', editId = null, photos = [], newUploads = [], uploading = 0, delArm = null;
+const photoCache = new Map();
+const store = { get(){ try { return localStorage.getItem('gpr_pin') || ''; } catch(e){ return ''; } },
+  set(v){ try { v ? localStorage.setItem('gpr_pin', v) : localStorage.removeItem('gpr_pin'); } catch(e){} } };
+
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
+function status(t, cls){ const el = $('#status'); el.textContent = t || ''; el.hidden = !t; el.className = 'status' + (cls ? ' ' + cls : ''); }
+
+function lockApp(msg){ pin = ''; store.set(''); rows = []; $('#app').hidden = true; $('#lock').hidden = false; $('#pinMsg').textContent = msg || ''; $('#pinMsg').className = 'msg' + (msg ? ' err' : ''); $('#pin').value = ''; }
+function fail(e){ const t = errText(e); if (/wrong pin|too many/i.test(t)) lockApp(t); else toast(t); }
+
+const rateFor = k => { if (!gold || !gold.k22) return 0; k = Number(k) || 22;
+  if (k === 22) return gold.k22; if (k === 24) return gold.k24; if (k === 18 && gold.k18) return gold.k18; return Math.round(gold.k24 * k / 24); };
+function showGold(){
+  const el = $('#goldLine'); el.hidden = false;
+  if (!gold || !gold.k22) { el.innerHTML = '<span>Gold rate not available right now</span><button type="button" class="ghost sm" id="setRate">Set rate</button>'; return; }
+  const old = gold.date !== today() ? ' (from ' + fmtD(gold.date) + ')' : '';
+  const ch = gold.change22 ? `<span class="chg">${gold.change22 > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.change22)))}</span>` : '';
+  el.innerHTML = `<span>Gold rate today${esc(old)}</span><span>22K <b>${esc(inr(rateFor(22)))}/g</b>${ch}</span><span>24K <b>${esc(inr(rateFor(24)))}/g</b></span>` +
+    `<span>18K ${esc(inr(rateFor(18)))}/g</span><button type="button" class="ghost sm" id="setRate">Set rate</button>` +
+    `<span class="src">${esc(gold.src || '')}${gold.sample ? ' · sample in preview' : ''}</span>`;
+  autoRate();
+}
+async function loadGold(){
+  try { gold = await call('apiGoldRate', pin); } catch(e){ gold = null; }
+  if (gold && !gold.k22 && gold.g24) gold = {k24: Math.round(gold.g24), k22: Math.round(gold.g24 * 22 / 24), k18: Math.round(gold.g24 * 0.75), date: gold.date, src: 'International rate (approximate)'};
+  showGold();
+}
+function openRate(){
+  sheet.innerHTML = `<div class="sh-h"><h2>Set today's gold rate</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <p class="msg">Type today's 22K rate per gram from your market. Every phone uses it until midnight, then the live rate comes back. 24K and 18K are worked out from it.</p>
+    <form id="rateForm" style="margin:14px 0"><label class="lbl" for="rateIn">22K rate per gram (₹)</label>
+    <input id="rateIn" type="number" min="1000" max="100000" step="1" inputmode="numeric" required value="${gold && gold.k22 ? esc(gold.k22) : ''}"></form>
+    <div class="formacts"><button class="btn gold" type="submit" form="rateForm">Save rate</button>${gold && gold.manual ? '<button class="btn ghost dark" id="useLive" type="button">Use live rate again</button>' : ''}</div>
+    <p class="msg err" id="rateMsg"></p>`;
+  ov.hidden = false; setTimeout(() => $('#rateIn').focus(), 50);
+}
+async function saveRate(v){
+  try { gold = await call('apiSetGoldRate', pin, v); closeOv(); showGold(); toast(v ? 'Gold rate set for today' : 'Back to the live rate'); }
+  catch(err){ const m = $('#rateMsg'); if (m) m.textContent = errText(err); fail(err); }
+}
+document.addEventListener('click', e => { if (e.target.closest('#setRate')) openRate(); if (e.target.closest('#useLive')) saveRate(0); });
+document.addEventListener('submit', e => { if (e.target.id !== 'rateForm') return; e.preventDefault(); saveRate(+$('#rateIn').value || 0); });
+async function load(quiet){
+  if (!pin) return; loadGold();
+  if (!quiet) status('Loading register…');
+  try { rows = await call('apiList', pin); status(PREVIEW ? 'Preview mode: data stays on this device only. PIN is 1234.' : '', PREVIEW ? 'preview' : ''); render(); }
+  catch(e){ status(''); fail(e); }
+}
+
+$('#pinForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('#pin').value.trim(); if (!p) return;
+  $('#pinBtn').disabled = true; $('#pinMsg').textContent = 'Checking…'; $('#pinMsg').className = 'msg';
+  try { await call('apiCheck', p); pin = p; store.set(p); $('#lock').hidden = true; $('#app').hidden = false; resetForm(); load(); }
+  catch(err){ $('#pinMsg').textContent = errText(err); $('#pinMsg').className = 'msg err'; }
+  $('#pinBtn').disabled = false;
+});
+$('#lockBtn').addEventListener('click', () => lockApp(''));
+$('#refresh').addEventListener('click', () => load());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pin && view !== 'add') load(true); });
+setInterval(() => { if (!document.hidden && pin && view !== 'add') load(true); }, 60000);
+
+/* ---- navigation ---- */
+function go(v){ view = v; document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); window.scrollTo(0, 0); render(); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+
+/* ---- due dates: released/closed entries are never flagged ---- */
+const isOpen = r => (r.status || 'Active') === 'Active' && !/release|closed/i.test(r.op || '');
+/* simple interest from pledge date to today (or to release date once closed); month = 30 days */
+function interest(r){ if (!r.loan || !r.rate || !r.date) return 0;
+  const end = !isOpen(r) && r.releaseDate ? r.releaseDate : today();
+  const days = Math.max(0, Math.round((new Date(end) - new Date(r.date)) / 864e5));
+  return r.ratePer === 'year' ? r.loan * r.rate / 100 * days / 365 : r.loan * r.rate / 100 * days / 30; }
+const commState = r => !r.commission ? '' : r.commRcvd === 'Yes' ? 'received' : 'pending';
+function waLink(r){ let d = (r.contact || '').replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; if (d.length < 11) return '';
+  const it = Math.round(interest(r));
+  const msg = `Vanakkam ${r.client}, this is a reminder about your gold loan` + (r.loan ? ` of ${inr(r.loan)}` : '') + (r.firm ? ` with ${r.firm}` : '') +
+    ` pledged on ${fmtD(r.date)}.` + (r.due ? ` The due date is ${fmtD(r.due)}.` : '') + (it ? ` Interest till today is about ${inr(it)}.` : '') +
+    ' Please contact us to renew or release it. Thank you.';
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg); }
+function dueInfo(r){ if (!r.due || !isOpen(r)) return {cls: '', label: ''};
+  const days = Math.round((new Date(r.due) - new Date(today())) / 864e5);
+  if (days < 0) return {cls: 'over', label: 'Overdue by ' + (-days) + ' day' + (days < -1 ? 's' : '')};
+  if (days <= 7) return {cls: 'soon', label: days === 0 ? 'Due today' : 'Due in ' + days + ' day' + (days > 1 ? 's' : '')};
+  return {cls: '', label: ''}; }
+function dueHtml(r){ if (!r.due) return ''; const d = dueInfo(r);
+  return `<span class="nw">${esc(fmtD(r.due))}</span>` + (d.cls ? `<br><span class="pill ${d.cls}">${esc(d.label)}</span>` : ''); }
+
+/* ---- rendering ---- */
+const sorted = () => rows.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0));
+const sum = (a, k) => a.reduce((t, r) => t + (Number(r[k]) || 0), 0);
+const uniq = k => [...new Set(rows.map(r => (r[k] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+function opts(sel, list, label){ const cur = sel.value; sel.innerHTML = `<option value="">${label}</option>` + list.map(v => `<option>${esc(v)}</option>`).join(''); sel.value = list.includes(cur) ? cur : ''; }
+
+function render(){
+  const ym = today().slice(0, 7), mon = rows.filter(r => (r.date || '').startsWith(ym));
+  $('#monthLabel').textContent = 'This month · ' + monName(+ym.slice(0, 4), +ym.slice(5));
+  $('#stats').innerHTML = [['Entries', mon.length, ''], ['Gold handled', gm(sum(mon, 'weight')), 'g'], ['Loan amount', inr(sum(mon, 'loan')), ''],
+    ['Commission', inr(sum(mon, 'commission')), 'g'], ['Payout', inr(sum(mon, 'payout')), '']]
+    .map(([l, v, c]) => `<div class="stat ${c}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  $('#dlClients').innerHTML = uniq('client').map(v => `<option value="${esc(v)}">`).join('');
+  $('#dlFirms').innerHTML = uniq('firm').map(v => `<option value="${esc(v)}">`).join('');
+  $('#dlOps').innerHTML = [...new Set([...OPS, ...uniq('op')])].map(v => `<option value="${esc(v)}">`).join('');
+  opts($('#fFirm'), uniq('firm'), 'All firms'); opts($('#fOp'), [...new Set([...OPS, ...uniq('op')])], 'All operations');
+  if (view === 'register') renderRegister(); else if (view === 'clients') renderClients(); else if (view === 'reports') renderReports();
+}
+
+function renderRegister(){
+  const q = $('#q').value.trim().toLowerCase(), firm = $('#fFirm').value, op = $('#fOp').value, m = $('#fMonth').value, du = $('#fDue').value, st = $('#fStatus').value, cm = $('#fComm').value;
+  const list = sorted().filter(r => (!firm || r.firm === firm) && (!op || r.op === op) && (!m || (r.date || '').startsWith(m)) && (!du || dueInfo(r).cls === du) && (!st || (r.status || 'Active') === st) && (!cm || commState(r) === cm) &&
+    (!q || [r.client, r.contact, r.firm, r.address, r.notes, r.items].join(' ').toLowerCase().includes(q)));
+  $('#count').textContent = list.length + ' of ' + rows.length + ' entries';
+  $('#regT tbody').innerHTML = list.map(r => `<tr data-id="${esc(r.id)}">
+    <td class="nw">${esc(fmtD(r.date))}</td>
+    <td><div class="c">${esc(r.client)}</div><div class="s">${esc(r.contact)}</div></td>
+    <td><span class="pill">${esc(r.op)}</span>${(r.status || 'Active') !== 'Active' ? `<span class="pill${r.status === 'Auctioned' ? ' over' : ''}">${esc(r.status)}</span>` : ''}</td>
+    <td class="n">${r.weight ? esc(gm(r.weight)) + ' · ' + esc(r.karat) + 'K' : ''}</td>
+    <td>${esc(r.firm)}</td>
+    <td class="n">${r.loan ? esc(inr(r.loan)) : ''}${interest(r) ? `<div class="s">+${esc(inr(Math.round(interest(r))))} interest</div>` : ''}</td>
+    <td>${dueHtml(r)}</td>
+    <td class="n money">${r.commission ? esc(inr(r.commission)) : ''}</td>
+    <td class="n">${r.payout ? esc(inr(r.payout)) : ''}</td>
+    <td>${r.photos && r.photos.length ? r.photos.length + ' photo' + (r.photos.length > 1 ? 's' : '') : ''}</td></tr>`).join('');
+  $('#regT tfoot').innerHTML = list.length ? `<tr><td>Total</td><td></td><td></td><td class="n">${esc(gm(sum(list, 'weight')))}</td><td></td><td class="n">${esc(inr(sum(list, 'loan')))}</td><td></td><td class="n money">${esc(inr(sum(list, 'commission')))}</td><td class="n">${esc(inr(sum(list, 'payout')))}</td><td></td></tr>` : '';
+  $('#regT').hidden = !list.length; const em = $('#empty'); em.hidden = !!list.length;
+  em.textContent = rows.length ? 'No entries match these filters.' : 'No entries yet. Tap "Add entry" to record the first pledge.';
+}
+['#q', '#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).addEventListener('input', renderRegister));
+$('#clearF').addEventListener('click', () => { ['#q', '#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); renderRegister(); });
+$('#regT tbody').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) openDetail(tr.dataset.id); });
+
+function clientGroups(){
+  const g = new Map();
+  for (const r of sorted()) {
+    const key = (r.contact || '').replace(/\D/g, '').slice(-10) || (r.client || '').trim().toLowerCase();
+    if (!g.has(key)) g.set(key, {client: r.client, contact: r.contact, address: r.address, n: 0, w: 0, l: 0, c: 0, last: r.date});
+    const x = g.get(key); x.n++; x.w += Number(r.weight) || 0; x.l += Number(r.loan) || 0; x.c += Number(r.commission) || 0; if (!x.address && r.address) x.address = r.address;
+  }
+  return [...g.values()];
+}
+function renderClients(){
+  const q = $('#cq').value.trim().toLowerCase();
+  const list = clientGroups().filter(c => !q || [c.client, c.contact, c.address].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => a.client.localeCompare(b.client));
+  $('#ccount').textContent = list.length + ' clients';
+  $('#cliT tbody').innerHTML = list.map(c => `<tr data-q="${esc(c.contact || c.client)}">
+    <td class="c">${esc(c.client)}</td><td class="nw">${esc(c.contact)}</td><td>${esc(c.address)}</td>
+    <td class="n">${c.n}</td><td class="n">${esc(gm(c.w))}</td><td class="n">${esc(inr(c.l))}</td><td class="n money">${esc(inr(c.c))}</td><td class="nw">${esc(fmtD(c.last))}</td></tr>`).join('')
+    || `<tr><td colspan="8" class="empty">No clients yet.</td></tr>`;
+}
+$('#cq').addEventListener('input', renderClients);
+$('#cliT tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-q]'); if (!tr) return;
+  ['#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); $('#q').value = tr.dataset.q; go('register'); });
+
+function renderReports(){
+  const years = [...new Set(rows.map(r => (r.date || '').slice(0, 4)).filter(Boolean).concat(today().slice(0, 4)))].sort().reverse();
+  const sel = $('#rYear'), cur = sel.value || today().slice(0, 4);
+  sel.innerHTML = years.map(y => `<option>${esc(y)}</option>`).join(''); sel.value = years.includes(cur) ? cur : years[0];
+  const y = sel.value, yr = rows.filter(r => (r.date || '').startsWith(y));
+  $('#rTitle').textContent = 'Reports for ' + y;
+  const months = Array.from({length: 12}, (_, i) => { const k = y + '-' + pad(i + 1); const a = yr.filter(r => r.date.startsWith(k)); return {i, a}; }).filter(m => m.a.length);
+  const maxC = Math.max(1, ...months.map(m => sum(m.a, 'commission')));
+  const bar = (v, max) => `<div class="bar-c"><i style="width:${Math.round(v / max * 100)}%"></i><span class="money nw">${esc(inr(v))}</span></div>`;
+  $('#monT tbody').innerHTML = months.map(m => `<tr><td>${esc(new Date(+y, m.i, 1).toLocaleString('en-IN', {month: 'long'}))}</td><td class="n">${m.a.length}</td><td class="n">${esc(gm(sum(m.a, 'weight')))}</td><td class="n">${esc(inr(sum(m.a, 'loan')))}</td><td>${bar(sum(m.a, 'commission'), maxC)}</td><td class="n">${esc(inr(sum(m.a, 'payout')))}</td></tr>`).join('')
+    || `<tr><td colspan="6" class="empty">No entries in ${esc(y)}.</td></tr>`;
+  $('#monT tfoot').innerHTML = yr.length ? `<tr><td>Year total</td><td class="n">${yr.length}</td><td class="n">${esc(gm(sum(yr, 'weight')))}</td><td class="n">${esc(inr(sum(yr, 'loan')))}</td><td class="money">${esc(inr(sum(yr, 'commission')))}</td><td class="n">${esc(inr(sum(yr, 'payout')))}</td></tr>` : '';
+  const fg = new Map(); yr.forEach(r => { const k = r.firm || '(No firm)'; if (!fg.has(k)) fg.set(k, []); fg.get(k).push(r); });
+  const firms = [...fg.entries()].map(([f, a]) => ({f, a, c: sum(a, 'commission')})).sort((a, b) => b.c - a.c);
+  const maxF = Math.max(1, ...firms.map(f => f.c));
+  $('#firmT tbody').innerHTML = firms.map(f => `<tr><td class="c">${esc(f.f)}</td><td class="n">${f.a.length}</td><td class="n">${esc(gm(sum(f.a, 'weight')))}</td><td class="n">${esc(inr(sum(f.a, 'loan')))}</td><td>${bar(f.c, maxF)}</td><td class="n">${esc(inr(sum(f.a.filter(r => commState(r) === 'pending'), 'commission')))}</td><td class="n">${esc(inr(sum(f.a, 'payout')))}</td></tr>`).join('')
+    || `<tr><td colspan="7" class="empty">No firms yet.</td></tr>`;
+  const og = {}; yr.forEach(r => og[r.op || 'Other'] = (og[r.op || 'Other'] || 0) + 1);
+  $('#opsBox').innerHTML = Object.entries(og).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="pill">${esc(o)}: ${n}</span>`).join('') || '<span class="msg">Nothing yet.</span>';
+}
+$('#rYear').addEventListener('change', renderReports);
+
+/* ---- photos ---- */
+async function getPhoto(id){ if (photoCache.has(id)) return photoCache.get(id); const d = await call('apiPhoto', pin, id); photoCache.set(id, d); return d; }
+function fillThumb(btn, id){ getPhoto(id).then(d => { btn.querySelector('span')?.remove(); const img = new Image(); img.alt = 'Pledge bill'; img.src = d; btn.prepend(img); })
+  .catch(() => { const s = btn.querySelector('span'); if (s) s.textContent = 'Not found'; }); }
+function readFile(f){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+async function shrink(file){
+  const src = await readFile(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read this photo. Try a JPEG.')); i.src = src; });
+  const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8);
+}
+function renderThumbs(){
+  $('#thumbs').innerHTML = photos.map((p, i) => `<div class="th" data-i="${i}">${p.url ? `<img src="${esc(p.url)}" alt="Pledge bill">` : '<span>Loading…</span>'}<button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('');
+  photos.forEach((p, i) => { if (!p.url) getPhoto(p.id).then(d => { p.url = d; const el = $(`#thumbs [data-i="${i}"]`); if (el) renderThumbs(); }).catch(() => {}); });
+  $('#saveBtn').disabled = uploading > 0;
+  $('#upMsg').textContent = uploading ? 'Uploading ' + uploading + ' photo' + (uploading > 1 ? 's' : '') + '…' : (photos.length ? '' : 'Take a photo of the pledge bill or pick one from the gallery.');
+}
+$('#photoIn').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 10 - photos.length); e.target.value = '';
+  for (const f of files) {
+    uploading++; renderThumbs();
+    try { const d = await shrink(f); const id = await call('apiUpload', pin, d, 'bill-' + today()); photoCache.set(id, d); photos.push({id, url: d}); newUploads.push(id); }
+    catch(err){ fail(err); }
+    uploading--; renderThumbs();
+  }
+});
+$('#thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return;
+  const [p] = photos.splice(+b.dataset.rm, 1);
+  if (p && newUploads.includes(p.id)) { newUploads = newUploads.filter(x => x !== p.id); call('apiTrashPhotos', pin, [p.id]).catch(() => {}); }
+  renderThumbs(); });
+
+/* ---- form ---- */
+const form = $('#form');
+function resetForm(){ form.reset(); editId = null; photos = []; newUploads = []; form.date.value = today(); form.karat.value = '22'; form.ratePer.value = 'month'; form.status.value = 'Active'; form.commRcvd.value = 'No'; form.goldRate.dataset.auto = '1'; autoRate(); intPreview();
+  $('#formTitle').textContent = 'New entry'; $('#saveBtn').textContent = 'Save entry'; renderThumbs(); }
+form.client.addEventListener('change', () => { const n = form.client.value.trim().toLowerCase(); const last = sorted().find(r => (r.client || '').toLowerCase() === n);
+  if (last) { if (!form.contact.value) form.contact.value = last.contact || ''; if (!form.address.value) form.address.value = last.address || ''; } });
+form.addEventListener('submit', async e => {
+  e.preventDefault(); if (uploading) return;
+  const f = new FormData(form), g = k => String(f.get(k) || '').trim();
+  const rec = {id: editId || '', client: g('client'), date: g('date'), contact: g('contact'), address: g('address'), op: g('op'),
+    weight: +g('weight') || 0, karat: g('karat'), firm: g('firm'), loan: +g('loan') || 0, rate: +g('rate') || 0, ratePer: g('ratePer') || 'month', due: g('due'), status: g('status') || 'Active', items: g('items'), pieces: +g('pieces') || 0, netWeight: +g('netWeight') || 0,
+    goldRate: +g('goldRate') || 0, commRcvd: g('commRcvd') || 'No', commDate: g('commDate'), releaseDate: g('releaseDate'), releaseAmt: +g('releaseAmt') || 0, commission: +g('commission') || 0, payout: +g('payout') || 0,
+    notes: g('notes'), photos: photos.map(p => p.id)};
+  $('#saveBtn').disabled = true; $('#saveBtn').textContent = 'Saving…';
+  try { const saved = await call('apiSave', pin, rec); const i = rows.findIndex(r => r.id === saved.id); if (i >= 0) rows[i] = saved; else rows.push(saved);
+    newUploads = []; toast(editId ? 'Entry updated' : 'Entry saved'); resetForm(); go('register'); }
+  catch(err){ fail(err); $('#saveBtn').textContent = editId ? 'Save changes' : 'Save entry'; }
+  $('#saveBtn').disabled = false;
+});
+$('#cancelBtn').addEventListener('click', () => { if (newUploads.length) call('apiTrashPhotos', pin, newUploads).catch(() => {}); resetForm(); go('register'); });
+function startEdit(id){ const r = rows.find(x => x.id === id); if (!r) return; closeOv(); resetForm(); editId = id;
+  ['client', 'date', 'contact', 'address', 'op', 'firm', 'notes', 'due', 'items', 'commDate', 'releaseDate'].forEach(k => form[k].value = r[k] || '');
+  ['weight', 'netWeight', 'pieces', 'goldRate', 'loan', 'rate', 'commission', 'payout', 'releaseAmt'].forEach(k => form[k].value = r[k] || '');
+  form.status.value = r.status || 'Active'; form.commRcvd.value = r.commRcvd === 'Yes' ? 'Yes' : 'No'; form.karat.value = r.karat || '22'; form.ratePer.value = r.ratePer === 'year' ? 'year' : 'month'; intPreview();
+  photos = (r.photos || []).map(id => ({id, url: photoCache.get(id) || ''}));
+  $('#formTitle').textContent = 'Edit entry'; $('#saveBtn').textContent = 'Save changes'; go('add'); renderThumbs(); }
+
+/* fill today's rate for the chosen karat until someone types their own */
+function autoRate(){ if (form.goldRate.dataset.auto === '1' && !editId) { const r = rateFor(form.karat.value); form.goldRate.value = r || ''; } }
+form.goldRate.addEventListener('input', () => form.goldRate.dataset.auto = '');
+form.karat.addEventListener('change', autoRate);
+function intPreview(){ const r = {loan: +form.loan.value || 0, rate: +form.rate.value || 0, ratePer: form.ratePer.value, date: form.date.value,
+    status: form.status.value, op: form.op.value, releaseDate: form.releaseDate.value}; const it = interest(r);
+  $('#intPrev').textContent = it ? (isOpen(r) ? 'Interest till today: ' : 'Interest till release: ') + inr(Math.round(it)) + ' · total ' + inr(Math.round(r.loan + it)) : ''; }
+['loan', 'rate', 'ratePer', 'date', 'status', 'op', 'releaseDate'].forEach(k => form[k].addEventListener('input', intPreview));
+form.commRcvd.addEventListener('change', () => { if (form.commRcvd.value === 'Yes' && !form.commDate.value) form.commDate.value = today(); });
+form.status.addEventListener('change', () => { if (form.status.value === 'Released' && !form.releaseDate.value) form.releaseDate.value = today(); });
+
+/* ---- detail sheet ---- */
+const ov = $('#ov'), sheet = $('#sheet');
+function closeOv(){ ov.hidden = true; delArm = null; }
+function openDetail(id){
+  const r = rows.find(x => x.id === id); if (!r) return; delArm = null;
+  const tel = (r.contact || '').replace(/[^\d+]/g, '');
+  const it = interest(r), wa = isOpen(r) ? waLink(r) : '';
+  const facts = [['Date', fmtD(r.date)], ['Operation', r.op], ['Status', r.status || 'Active'], ['Items', [r.items, r.pieces ? r.pieces + ' pcs' : ''].filter(Boolean).join(' · ')],
+    ['Gold', [r.weight ? 'Gross ' + gm(r.weight) : '', r.netWeight ? 'Net ' + gm(r.netWeight) : '', r.weight || r.netWeight ? r.karat + 'K' : ''].filter(Boolean).join(' · ')],
+    ['Gold rate', r.goldRate ? inr(r.goldRate) + ' per g' : ''], ['Firm', r.firm], ['Loan amount', r.loan ? inr(r.loan) : ''], ['Interest', r.rate ? r.rate + '% per ' + (r.ratePer === 'year' ? 'year' : 'month') : ''], ['Due date', r.due ? fmtD(r.due) + (dueInfo(r).label ? ' · ' + dueInfo(r).label : '') : ''],
+    [isOpen(r) ? 'Interest till today' : 'Interest till release', it ? inr(Math.round(it)) + ' (total ' + inr(Math.round(r.loan + it)) + ')' : ''],
+    ['Commission', r.commission ? inr(r.commission) + (r.commRcvd === 'Yes' ? ' · received' + (r.commDate ? ' ' + fmtD(r.commDate) : '') : ' · pending') : ''],
+    ['Released', [r.releaseDate ? fmtD(r.releaseDate) : '', r.releaseAmt ? inr(r.releaseAmt) + ' paid' : ''].filter(Boolean).join(' · ')], ['Payout', r.payout ? inr(r.payout) : ''], ['Contact', r.contact], ['Address', r.address], ['Notes', r.notes]].filter(p => p[1]);
+  sheet.innerHTML = `<div class="sh-h"><h2>${esc(r.client)}</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <dl class="dl">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Contact' && tel ? `<a href="tel:${esc(tel)}">${esc(v)}</a>` : esc(v)}</dd>`).join('')}</dl>
+    <div class="thumbs" id="dThumbs">${(r.photos || []).map(p => `<button class="th" data-photo="${esc(p)}"><span>Loading…</span></button>`).join('') || '<p class="msg">No bill photo.</p>'}</div>
+    <div class="formacts" style="margin-top:18px"><button class="btn gold" data-edit="${esc(r.id)}">Edit</button><button class="btn danger" data-del="${esc(r.id)}">Delete</button>${wa ? `<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ''}</div>`;
+  sheet.querySelectorAll('[data-photo]').forEach(b => fillThumb(b, b.dataset.photo));
+  ov.hidden = false;
+}
+ov.addEventListener('click', async e => {
+  if (e.target === ov || e.target.closest('[data-close]')) return closeOv();
+  const ph = e.target.closest('[data-photo]'), ed = e.target.closest('[data-edit]'), de = e.target.closest('[data-del]'), back = e.target.closest('[data-back]');
+  if (ph) { const d = photoCache.get(ph.dataset.photo); if (!d) return; const rid = sheet.querySelector('[data-edit]').dataset.edit;
+    sheet.innerHTML = `<div class="sh-h"><button class="btn ghost dark" data-back="${esc(rid)}">Back</button><h2></h2><button class="x" data-close aria-label="Close">×</button></div><img class="big" alt="Pledge bill">`;
+    sheet.querySelector('.big').src = d; return; }
+  if (back) return openDetail(back.dataset.back);
+  if (ed) return startEdit(ed.dataset.edit);
+  if (de) { const id = de.dataset.del;
+    if (delArm !== id) { delArm = id; de.textContent = 'Tap again to delete'; return; }
+    de.disabled = true; de.textContent = 'Deleting…';
+    try { await call('apiDelete', pin, id); rows = rows.filter(r => r.id !== id); closeOv(); toast('Entry deleted'); render(); }
+    catch(err){ fail(err); de.disabled = false; de.textContent = 'Delete'; } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) closeOv(); });
+
+/* ---- installable app ---- */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvt = null;
+const showInstall = on => document.querySelectorAll('.instBtn').forEach(b => b.hidden = !on);
+if (!LIVE && !standalone) showInstall(true);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!LIVE) showInstall(true); });
+addEventListener('appinstalled', () => { showInstall(false); toast('App installed. Open it from your home screen.'); });
+document.addEventListener('click', async e => {
+  if (!e.target.closest('.instBtn')) return;
+  if (installEvt) { installEvt.prompt(); const c = await installEvt.userChoice; installEvt = null; if (c.outcome === 'accepted') showInstall(false); return; }
+  sheet.innerHTML = `<div class="sh-h"><h2>Install the app</h2><button class="x" data-close aria-label="Close">×</button></div>` + (isIOS
+    ? '<ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>'
+    : '<ol class="steps"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.</li></ol>') +
+    '<p class="msg">The app then opens from its own icon, full screen.</p>';
+  ov.hidden = false;
+});
+if (!LIVE && !PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---- start ---- */
+resetForm();
+const saved = store.get();
+if (saved) { pin = saved; $('#lock').hidden = true; $('#app').hidden = false; load(); }
+else setTimeout(() => $('#pin').focus(), 50);
+}
+</script>
+</body>
+</html>
