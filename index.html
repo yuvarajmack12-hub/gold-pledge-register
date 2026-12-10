@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gold Pledge Register</title>
+<title>S.M GOLD</title>
 <meta name="theme-color" content="#6e1a2b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gold Register">
+<meta name="apple-mobile-web-app-title" content="S.M GOLD">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -137,7 +137,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 <div id="lock" class="lock">
   <form id="pinForm" class="pinbox">
     <div class="seal">₹</div>
-    <h1>Gold Pledge Register</h1>
+    <h1>S.M GOLD</h1>
     <label for="pin" class="msg">Enter PIN to open</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
     <button class="btn gold" type="submit" id="pinBtn">Open register</button>
@@ -148,7 +148,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 
 <div id="app" hidden>
   <header class="top">
-    <div class="bar"><div class="seal">₹</div><h1>Gold Pledge Register</h1>
+    <div class="bar"><div class="seal">₹</div><h1>S.M GOLD</h1>
       <div class="acts"><button class="ghost instBtn" hidden>Install app</button><button id="refresh" class="ghost">Refresh</button><button id="lockBtn" class="ghost">Lock</button></div></div>
     <p class="gold-line" id="goldLine" hidden></p>
     <p class="sub" id="monthLabel"></p>
@@ -734,7 +734,7 @@ function stmtText(){
   const d = stmtData(), period = d.from || d.to ? `${d.from ? fmtD(d.from) : 'start'} to ${d.to ? fmtD(d.to) : fmtD(today())}` : 'All cases till ' + fmtD(today());
   const line = (r, i) => `${i + 1}. ${fmtD(r.date)} ${r.client} - loan ${inr(r.loan)} - comm ${inr(r.commission)}` + (paidOf(r) ? ` - paid ${inr(paidOf(r))}` : '') + (commBal(r) ? ` - balance ${inr(commBal(r))}` : '');
   const paid = d.cases.filter(r => commState(r) === 'received'), due = d.cases.filter(r => commBal(r) > 0);
-  return [`*Commission statement - ${stFirm}*`, period, '',
+  return [`*S.M GOLD*`, `*Commission statement - ${stFirm}*`, period, '',
     `*Pending / part paid (${due.length})*`, ...(due.length ? due.map(line) : ['None']), '',
     `*Fully paid (${paid.length})*`, ...(paid.length ? paid.map(line) : ['None']), '',
     `Total commission: ${inr(d.c)}`, `Received: ${inr(d.p)}`, `*Balance due: ${inr(d.b)}*`].join('\n');
@@ -748,7 +748,7 @@ $('#stPrint').addEventListener('click', () => {
   const d = stmtData();
   const rowsHtml = d.cases.map(r => `<tr><td>${esc(fmtD(r.date))}</td><td>${esc(r.client)}</td><td class="n">${esc(inr(r.loan))}</td><td class="n">${esc(inr(r.commission))}</td><td class="n">${esc(inr(paidOf(r)))}</td><td class="n">${esc(inr(commBal(r)))}</td><td>${COMM_LABEL[commState(r)] || ''}</td></tr>`).join('');
   const payHtml = d.pays.map(p => `<tr><td>${esc(fmtD(p.date))}</td><td class="n">${esc(inr(p.amount))}</td><td>${esc(p.note)}</td></tr>`).join('');
-  $('#printArea').innerHTML = `<h1>Commission statement: ${esc(stFirm)}</h1><p>${d.from || d.to ? 'Period ' + esc(d.from ? fmtD(d.from) : 'start') + ' to ' + esc(d.to ? fmtD(d.to) : fmtD(today())) : 'All cases'} · printed ${esc(fmtD(today()))}</p>
+  $('#printArea').innerHTML = `<h1>S.M GOLD</h1><h2 style="font-size:16px;margin:0 0 4px">Commission statement: ${esc(stFirm)}</h2><p>${d.from || d.to ? 'Period ' + esc(d.from ? fmtD(d.from) : 'start') + ' to ' + esc(d.to ? fmtD(d.to) : fmtD(today())) : 'All cases'} · printed ${esc(fmtD(today()))}</p>
     <p><b>Total commission ${esc(inr(d.c))} · Received ${esc(inr(d.p))} · Balance due ${esc(inr(d.b))}</b></p>
     <table><thead><tr><th>Date</th><th>Client</th><th class="n">Loan</th><th class="n">Commission</th><th class="n">Received</th><th class="n">Balance</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
     ${payHtml ? `<h2 style="font-size:15px">Payments received</h2><table><thead><tr><th>Date</th><th class="n">Amount</th><th>Note</th></tr></thead><tbody>${payHtml}</tbody></table>` : ''}`;
