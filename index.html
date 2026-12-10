@@ -82,6 +82,9 @@ td .c{font-weight:600}td .s{color:var(--mut);font-size:13px}
 .pill.over{background:light-dark(#fde7e6,#3a1413);color:var(--red);border-color:var(--red)}
 .pill.paid{background:light-dark(#e7f4ec,#10291a);color:light-dark(#1d6a3a,#8fd6a5);border-color:currentColor}
 .pill.part{background:light-dark(#fff4d6,#3a2c08);color:var(--gink);border-color:var(--gold)}
+.rcv{border:1px solid var(--gold);border-radius:14px;padding:14px;margin:6px 0 14px;background:light-dark(#fffaf0,#1f1810)}.rcv h3{margin:0 0 10px;font-size:17px}
+.rcv-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rcv-g .lbl{margin:0}.rcv .btn{margin-top:10px}
+#rPrev b{color:var(--ink)}
 .sumrow{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0 8px}.sumrow b{display:block;font-size:24px;line-height:1.1;white-space:nowrap}.sumrow span{font-size:13px;color:var(--mut)}
 .st-f{grid-template-columns:repeat(3,minmax(0,1fr))}.st-f .lbl{margin:0}
 .alloc{display:grid;gap:8px;margin:10px 0}.alloc-r{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
@@ -89,6 +92,8 @@ td .c{font-weight:600}td .s{color:var(--mut);font-size:13px}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font:12px/1.4 system-ui,sans-serif}
  #printArea h1{font-size:20px;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin:8px 0 14px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}#printArea .n{text-align:right}}
+.remind{display:block;width:100%;border:0;margin:0;padding:10px max(4vw,16px);background:light-dark(#fff4d6,#3a2c08);color:light-dark(#6b4b00,#f3d9a0);font-weight:600;text-align:center;cursor:pointer}
+.remind u{font-weight:700}
 .pill.soon{background:light-dark(#fff4d6,#3a2c08);color:var(--gink);border-color:var(--gold)}
 tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 .empty{padding:40px 16px;text-align:center;color:var(--mut)}
@@ -119,16 +124,17 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 .big{width:100%;border-radius:12px;display:block}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:30;font-weight:600}
 @media(max-width:700px){
- .st-f{grid-template-columns:1fr 1fr}
+ .st-f{grid-template-columns:1fr 1fr}.rcv-g{grid-template-columns:1fr 1fr}.rcv-g label:last-child{grid-column:1/-1}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}
  .filters{grid-template-columns:1fr 1fr}.filters #q{grid-column:1/-1}
  .grid{grid-template-columns:1fr}
  table{font-size:15px}.stack thead{display:none}
  .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
- .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}
- .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}
+ .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:9em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mut);font-size:13px}
  .stack td:empty{display:none}
  .stack tfoot tr{border:0}
+ .stack tfoot td:first-child{padding-inline-start:0}.stack tfoot td:first-child::before{content:none}
 }
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
@@ -155,10 +161,11 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
     <div class="stats" id="stats"></div>
     <nav class="tabs" id="tabs">
       <button data-v="register" class="on">Register</button><button data-v="add">Add entry</button>
-      <button data-v="clients">Clients</button><button data-v="firms">Firms</button><button data-v="reports">Reports</button>
+      <button data-v="clients">Clients</button><button data-v="firms">Firms</button><button data-v="repledge">S.M Repledge</button><button data-v="acquired">S.M Gold Acquired</button><button data-v="reports">Reports</button>
     </nav>
   </header>
   <p id="status" class="status" hidden></p>
+  <button id="remind" class="remind" type="button" hidden></button>
   <main>
     <section id="v-register" class="view on">
       <div class="filters">
@@ -167,13 +174,12 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
         <select id="fOp" aria-label="Operation"></select>
         <input id="fMonth" type="month" aria-label="Month">
         <select id="fStatus" aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Released</option><option>Renewed</option><option>Auctioned</option></select>
-        <select id="fComm" aria-label="Commission"><option value="">Any commission</option><option value="due">Commission balance due</option><option value="partial">Commission partly paid</option><option value="received">Commission fully paid</option></select>
-        <select id="fDue" aria-label="Due"><option value="">Any due date</option><option value="over">Overdue</option><option value="soon">Due in 7 days</option></select>
+        <select id="fComm" aria-label="Payout"><option value="">Any payout</option><option value="due">Payout balance due</option><option value="partial">Payout partly received</option><option value="received">Payout fully received</option></select>
         <button id="clearF" class="ghost dark">Clear</button>
       </div>
       <p class="count" id="count"></p>
       <table class="stack" id="regT">
-        <thead><tr><th>Date</th><th>Client</th><th>Operation</th><th class="n">Gold</th><th>Firm</th><th class="n">Loan</th><th>Due</th><th class="n">Commission</th><th class="n">Payout</th><th>Bill</th></tr></thead>
+        <thead><tr><th>Date</th><th>Client</th><th>Operation</th><th class="n">Gold</th><th>Firm</th><th class="n">Loan</th><th class="n">Commission</th><th class="n">Payout</th><th>Bill</th></tr></thead>
         <tbody></tbody><tfoot></tfoot>
       </table>
       <div id="empty" class="empty" hidden></div>
@@ -191,23 +197,15 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
           <label>Firm name<input name="firm" list="dlFirms"></label>
           <label class="full">Client address<textarea name="address" rows="2"></textarea></label>
           <label>Items pledged<input name="items" placeholder="e.g. 2 bangles, 1 chain"></label>
-          <label>Pieces<input name="pieces" type="number" step="1" min="0" inputmode="numeric"></label>
           <label>Gross weight (g)<input name="weight" type="number" step="0.001" min="0" inputmode="decimal"></label>
           <label>Net weight (g)<input name="netWeight" type="number" step="0.001" min="0" inputmode="decimal"></label>
           <label>Karat<select name="karat"><option>24</option><option selected>22</option><option>20</option><option>18</option><option>14</option></select></label>
-          <label>Gold rate that day (₹ per g)<input name="goldRate" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Pledge rate per gram (₹)<input name="goldRate" type="number" step="0.01" min="0" inputmode="decimal"></label>
           <label>Loan amount (₹)<input name="loan" type="number" step="0.01" min="0" inputmode="decimal"></label>
-          <label>Due date<input name="due" type="date"></label>
           <label>Rate of interest (%)<input name="rate" type="number" step="0.01" min="0" inputmode="decimal"></label>
           <label>Interest per<select name="ratePer"><option value="month">Month</option><option value="year">Year</option></select></label>
           <p class="msg full" id="intPrev"></p>
-          <label>Commission (₹) · 0.85% of loan<input name="commission" type="number" step="0.01" min="0" inputmode="decimal"></label>
-          <label>Payout (₹)<input name="payout" type="number" step="0.01" min="0" inputmode="decimal"></label>
-          <label>Commission received (₹)<input name="commPaid" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
-          <label>Last received on<input name="commDate" type="date"></label>
-          <p class="msg full" id="commBalTxt"></p>
-          <label>Release date<input name="releaseDate" type="date"></label>
-          <label>Amount paid at release (₹)<input name="releaseAmt" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label>Commission from client (₹)<input name="commission" type="number" step="0.01" min="0" inputmode="decimal"></label>
           <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
         </div>
         <div class="photos">
@@ -232,9 +230,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
     <section id="v-firms" class="view">
       <div id="firmList">
         <div class="rhead"><h2>Firms</h2></div>
-        <p class="msg" style="margin:-6px 0 12px">Tap a firm to see its statement, record a payment, or share the pending cases.</p>
+        <p class="msg" style="margin:-6px 0 12px">Tap a firm to see its payout statement, record a payment it made, or share the pending cases.</p>
         <table class="stack" id="firmsT">
-          <thead><tr><th>Firm</th><th class="n">Cases</th><th class="n">Commission</th><th class="n">Received</th><th class="n">Balance</th><th>Last payment</th></tr></thead>
+          <thead><tr><th>Firm</th><th class="n">Cases</th><th class="n">Payout</th><th class="n">Received</th><th class="n">Balance</th><th>Last payment</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -246,9 +244,19 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
           <label class="lbl">Show<select id="stShow"><option value="">All cases</option><option value="due">Balance due only</option><option value="received">Fully paid only</option></select></label>
         </div>
         <div class="sumrow" id="stSum"></div>
-        <div class="formacts" style="margin:4px 0 16px"><button class="btn gold" id="stPay" type="button">Record payment</button><button class="btn wa" id="stShare" type="button">Share</button><button class="btn ghost dark" id="stPrint" type="button">Print / PDF</button></div>
+        <form id="rcvForm" class="rcv" autocomplete="off">
+          <h3>Payment received from this firm</h3>
+          <div class="rcv-g">
+            <label class="lbl">Date received<input id="rDate" type="date" required></label>
+            <label class="lbl">Amount received (₹)<input id="rAmt" type="number" min="1" step="0.01" inputmode="decimal" required></label>
+            <label class="lbl">Note<input id="rNote" placeholder="Cash, UPI ref…"></label>
+          </div>
+          <p class="msg" id="rPrev"></p>
+          <button class="btn gold" type="submit" id="rSave">Save payment</button>
+        </form>
+        <div class="formacts" style="margin:4px 0 16px"><button class="btn wa" id="stPdf" type="button">Share PDF on WhatsApp</button><button class="btn ghost dark" id="stShare" type="button">Share as text</button><button class="btn ghost dark" id="stPrint" type="button">Print</button></div>
         <table class="stack" id="stT">
-          <thead><tr><th>Date</th><th>Client</th><th class="n">Loan</th><th class="n">Commission</th><th class="n">Received</th><th class="n">Balance</th><th>Status</th></tr></thead>
+          <thead><tr><th>Date</th><th>Client</th><th class="n">Loan</th><th class="n">Payout</th><th class="n">Received</th><th>Paid on</th><th class="n">Balance</th><th>Status</th></tr></thead>
           <tbody></tbody><tfoot></tfoot>
         </table>
         <h3 class="sec">Payments received</h3>
@@ -259,6 +267,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
       </div>
     </section>
 
+    <section id="v-repledge" class="view lview" data-kind="repledge"></section>
+    <section id="v-acquired" class="view lview" data-kind="acquired"></section>
+
     <section id="v-reports" class="view">
       <div class="rhead"><h2 id="rTitle">Reports</h2><select id="rYear" aria-label="Year"></select></div>
       <table class="stack" id="monT">
@@ -267,7 +278,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
       </table>
       <h3 class="sec">By firm</h3>
       <table class="stack" id="firmT">
-        <thead><tr><th>Firm</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th>Commission</th><th class="n">Commission balance</th><th class="n">Payout</th></tr></thead>
+        <thead><tr><th>Firm</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th>Commission</th><th class="n">Payout balance</th><th class="n">Payout</th></tr></thead>
         <tbody></tbody>
       </table>
       <h3 class="sec">By operation</h3>
@@ -331,6 +342,13 @@ const mock = {
     const ps = this._pays(); ps.push(pay); try { localStorage.setItem('gpr_mock_pay', JSON.stringify(ps)); } catch(e){} return {records, payment: pay}; },
   apiDeletePayment(p, id){ this.apiCheck(p); const ps = this._pays(), pay = ps.find(x => x.id === id); if (!pay) return {records: []};
     const records = this._bump(pay.alloc, pay.date, -1); try { localStorage.setItem('gpr_mock_pay', JSON.stringify(ps.filter(x => x.id !== id))); } catch(e){} return {records}; },
+  _items(k){ try { return JSON.parse(localStorage.getItem('gpr_mock_' + k) || '[]'); } catch(e){ return []; } },
+  apiItems(p, k){ this.apiCheck(p); return this._items(k); },
+  apiSaveItem(p, k, r){ this.apiCheck(p); const nk = k === 'repledge' ? 'client' : 'name'; if (!String(r[nk] || '').trim()) throw new Error('Name is required');
+    const a = this._items(k), now = Date.now(), id = r.id || 'i' + now, i = a.findIndex(x => x.id === id), rec = {...r, id, created: i >= 0 ? a[i].created : now, updated: now};
+    if (i >= 0) a[i] = rec; else a.push(rec); localStorage.setItem('gpr_mock_' + k, JSON.stringify(a)); return rec; },
+  apiDeleteItem(p, k, id){ this.apiCheck(p); localStorage.setItem('gpr_mock_' + k, JSON.stringify(this._items(k).filter(x => x.id !== id))); return true; },
+  apiStatementPdf(){ throw new Error('The PDF is made by the live app'); },
   apiGoldRate(p){ this.apiCheck(p); return this._m || {k24: 13118, k22: 12025, k18: 9835, change22: 15, date: today(), src: 'Chennai market rate', sample: true}; },
   apiSetGoldRate(p, k){ this.apiCheck(p); k = Math.round(+k || 0); if (!k) { this._m = null; return this.apiGoldRate(p); }
     if (k < 1000 || k > 100000) throw new Error('Enter the 22K rate per gram, for example 12025');
@@ -345,7 +363,7 @@ const call = (fn, ...args) => new Promise((res, rej) => {
 });
 
 /* ---- state ---- */
-let payments = [], gold = null, pin = '', rows = [], view = 'register', editId = null, photos = [], newUploads = [], uploading = 0, delArm = null;
+let items = {repledge: [], acquired: []}, payments = [], gold = null, pin = '', rows = [], view = 'register', editId = null, photos = [], newUploads = [], uploading = 0, delArm = null;
 const photoCache = new Map();
 const store = { get(){ try { return localStorage.getItem('gpr_pin') || ''; } catch(e){ return ''; } },
   set(v){ try { v ? localStorage.setItem('gpr_pin', v) : localStorage.removeItem('gpr_pin'); } catch(e){} } };
@@ -366,7 +384,6 @@ function showGold(){
   el.innerHTML = `<span>Gold rate today${esc(old)}</span><span>22K <b>${esc(inr(rateFor(22)))}/g</b>${ch}</span><span>24K <b>${esc(inr(rateFor(24)))}/g</b></span>` +
     `<span>18K ${esc(inr(rateFor(18)))}/g</span><button type="button" class="ghost sm" id="setRate">Set rate</button>` +
     `<span class="src">${esc(gold.src || '')}${gold.sample ? ' · sample in preview' : ''}</span>`;
-  autoRate();
 }
 async function loadGold(){
   try { gold = await call('apiGoldRate', pin); } catch(e){ gold = null; }
@@ -391,6 +408,7 @@ document.addEventListener('submit', e => { if (e.target.id !== 'rateForm') retur
 async function load(quiet){
   if (!pin) return; loadGold();
   if (!quiet) status('Loading register…');
+  ['repledge', 'acquired'].forEach(k => call('apiItems', pin, k).then(a => { items[k] = a || []; remindBar(); if (view === k) renderList(k); }).catch(() => {}));
   call('apiPayments', pin).then(p => { payments = p || []; if (view === 'firms') renderFirms(); }).catch(() => {});
   try { rows = await call('apiList', pin); status(PREVIEW ? 'Preview mode: data stays on this device only. PIN is 1234.' : '', PREVIEW ? 'preview' : ''); render(); }
   catch(e){ status(''); fail(e); }
@@ -421,8 +439,10 @@ function interest(r){ if (!r.loan || !r.rate || !r.date) return 0;
   const days = Math.max(0, Math.round((new Date(end) - new Date(r.date)) / 864e5));
   return r.ratePer === 'year' ? r.loan * r.rate / 100 * days / 365 : r.loan * r.rate / 100 * days / 30; }
 const paidOf = r => +r.commPaid || 0;
-const commBal = r => Math.max(0, Math.round(((+r.commission || 0) - paidOf(r)) * 100) / 100);
-const commState = r => !r.commission ? '' : paidOf(r) >= r.commission ? 'received' : paidOf(r) > 0 ? 'partial' : 'pending';
+/* payout for a case: the amount typed, else 0.85% of its loan (only for cases with a firm) */
+const payOf = r => +r.payout > 0 ? +r.payout : r.firm ? Math.round((+r.loan || 0) * 0.85) / 100 : 0;
+const commBal = r => Math.max(0, Math.round((payOf(r) - paidOf(r)) * 100) / 100);
+const commState = r => !payOf(r) ? '' : paidOf(r) >= payOf(r) ? 'received' : paidOf(r) > 0 ? 'partial' : 'pending';
 const COMM_LABEL = {received: 'Paid', partial: 'Partly paid', pending: 'Pending'};
 function waLink(r){ let d = (r.contact || '').replace(/\D/g, '');
   if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; if (d.length < 11) return '';
@@ -455,12 +475,12 @@ function render(){
   $('#dlFirms').innerHTML = uniq('firm').map(v => `<option value="${esc(v)}">`).join('');
   $('#dlOps').innerHTML = [...new Set([...OPS, ...uniq('op')])].map(v => `<option value="${esc(v)}">`).join('');
   opts($('#fFirm'), uniq('firm'), 'All firms'); opts($('#fOp'), [...new Set([...OPS, ...uniq('op')])], 'All operations');
-  if (view === 'register') renderRegister(); else if (view === 'clients') renderClients(); else if (view === 'reports') renderReports(); else if (view === 'firms') renderFirms();
+  if (view === 'register') renderRegister(); else if (view === 'clients') renderClients(); else if (view === 'reports') renderReports(); else if (view === 'firms') renderFirms(); else if (LISTS_UI[view]) renderList(view);
 }
 
 function renderRegister(){
-  const q = $('#q').value.trim().toLowerCase(), firm = $('#fFirm').value, op = $('#fOp').value, m = $('#fMonth').value, du = $('#fDue').value, st = $('#fStatus').value, cm = $('#fComm').value;
-  const list = sorted().filter(r => (!firm || r.firm === firm) && (!op || r.op === op) && (!m || (r.date || '').startsWith(m)) && (!du || dueInfo(r).cls === du) && (!st || (r.status || 'Active') === st) && (!cm || (cm === 'due' ? ['pending', 'partial'].includes(commState(r)) : commState(r) === cm)) &&
+  const q = $('#q').value.trim().toLowerCase(), firm = $('#fFirm').value, op = $('#fOp').value, m = $('#fMonth').value, st = $('#fStatus').value, cm = $('#fComm').value;
+  const list = sorted().filter(r => (!firm || r.firm === firm) && (!op || r.op === op) && (!m || (r.date || '').startsWith(m)) && (!st || (r.status || 'Active') === st) && (!cm || (cm === 'due' ? ['pending', 'partial'].includes(commState(r)) : commState(r) === cm)) &&
     (!q || [r.client, r.contact, r.firm, r.address, r.notes, r.items].join(' ').toLowerCase().includes(q)));
   $('#count').textContent = list.length + ' of ' + rows.length + ' entries';
   $('#regT tbody').innerHTML = list.map(r => `<tr data-id="${esc(r.id)}">
@@ -470,16 +490,15 @@ function renderRegister(){
     <td class="n">${r.weight ? esc(gm(r.weight)) + ' · ' + esc(r.karat) + 'K' : ''}</td>
     <td>${esc(r.firm)}</td>
     <td class="n">${r.loan ? esc(inr(r.loan)) : ''}${interest(r) ? `<div class="s">+${esc(inr(Math.round(interest(r))))} interest</div>` : ''}</td>
-    <td>${dueHtml(r)}</td>
-    <td class="n money">${r.commission ? esc(inr(r.commission)) : ''}${commBal(r) ? `<div class="s">Bal ${esc(inr(commBal(r)))}</div>` : ''}</td>
-    <td class="n">${r.payout ? esc(inr(r.payout)) : ''}</td>
+    <td class="n money">${r.commission ? esc(inr(r.commission)) : ''}</td>
+    <td class="n">${r.payout ? esc(inr(r.payout)) : ''}${commBal(r) ? `<div class="s">Bal ${esc(inr(commBal(r)))}</div>` : ''}</td>
     <td>${r.photos && r.photos.length ? r.photos.length + ' photo' + (r.photos.length > 1 ? 's' : '') : ''}</td></tr>`).join('');
-  $('#regT tfoot').innerHTML = list.length ? `<tr><td>Total</td><td></td><td></td><td class="n">${esc(gm(sum(list, 'weight')))}</td><td></td><td class="n">${esc(inr(sum(list, 'loan')))}</td><td></td><td class="n money">${esc(inr(sum(list, 'commission')))}</td><td class="n">${esc(inr(sum(list, 'payout')))}</td><td></td></tr>` : '';
+  $('#regT tfoot').innerHTML = list.length ? `<tr><td>Total</td><td></td><td></td><td class="n">${esc(gm(sum(list, 'weight')))}</td><td></td><td class="n">${esc(inr(sum(list, 'loan')))}</td><td class="n money">${esc(inr(sum(list, 'commission')))}</td><td class="n">${esc(inr(sum(list, 'payout')))}</td><td></td></tr>` : '';
   $('#regT').hidden = !list.length; const em = $('#empty'); em.hidden = !!list.length;
   em.textContent = rows.length ? 'No entries match these filters.' : 'No entries yet. Tap "Add entry" to record the first pledge.';
 }
-['#q', '#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).addEventListener('input', renderRegister));
-$('#clearF').addEventListener('click', () => { ['#q', '#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); renderRegister(); });
+['#q', '#fFirm', '#fOp', '#fMonth', '#fStatus', '#fComm'].forEach(s => $(s).addEventListener('input', renderRegister));
+$('#clearF').addEventListener('click', () => { ['#q', '#fFirm', '#fOp', '#fMonth', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); renderRegister(); });
 $('#regT tbody').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) openDetail(tr.dataset.id); });
 
 function clientGroups(){
@@ -503,7 +522,7 @@ function renderClients(){
 }
 $('#cq').addEventListener('input', renderClients);
 $('#cliT tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-q]'); if (!tr) return;
-  ['#fFirm', '#fOp', '#fMonth', '#fDue', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); $('#q').value = tr.dataset.q; go('register'); });
+  ['#fFirm', '#fOp', '#fMonth', '#fStatus', '#fComm'].forEach(s => $(s).value = ''); $('#q').value = tr.dataset.q; go('register'); });
 
 function renderReports(){
   const years = [...new Set(rows.map(r => (r.date || '').slice(0, 4)).filter(Boolean).concat(today().slice(0, 4)))].sort().reverse();
@@ -561,16 +580,19 @@ $('#thumbs').addEventListener('click', e => { const b = e.target.closest('[data-
 
 /* ---- form ---- */
 const form = $('#form');
-function resetForm(){ form.reset(); editId = null; photos = []; newUploads = []; form.date.value = today(); form.karat.value = '22'; form.ratePer.value = 'month'; form.status.value = 'Active'; form.goldRate.dataset.auto = '1'; form.commission.dataset.auto = '1'; autoRate(); intPreview(); commHint();
+function resetForm(){ form.reset(); editId = null; photos = []; newUploads = []; form.date.value = today(); form.karat.value = '22'; form.ratePer.value = 'month'; form.status.value = 'Active'; intPreview();
   $('#formTitle').textContent = 'New entry'; $('#saveBtn').textContent = 'Save entry'; renderThumbs(); }
 form.client.addEventListener('change', () => { const n = form.client.value.trim().toLowerCase(); const last = sorted().find(r => (r.client || '').toLowerCase() === n);
   if (last) { if (!form.contact.value) form.contact.value = last.contact || ''; if (!form.address.value) form.address.value = last.address || ''; } });
 form.addEventListener('submit', async e => {
   e.preventDefault(); if (uploading) return;
-  const f = new FormData(form), g = k => String(f.get(k) || '').trim();
+  const f = new FormData(form), g = k => String(f.get(k) || '').trim(), old = rows.find(r => r.id === editId) || {};
   const rec = {id: editId || '', client: g('client'), date: g('date'), contact: g('contact'), address: g('address'), op: g('op'),
-    weight: +g('weight') || 0, karat: g('karat'), firm: g('firm'), loan: +g('loan') || 0, rate: +g('rate') || 0, ratePer: g('ratePer') || 'month', due: g('due'), status: g('status') || 'Active', items: g('items'), pieces: +g('pieces') || 0, netWeight: +g('netWeight') || 0,
-    goldRate: +g('goldRate') || 0, commPaid: +g('commPaid') || 0, commDate: g('commDate'), releaseDate: g('releaseDate'), releaseAmt: +g('releaseAmt') || 0, commission: +g('commission') || 0, payout: +g('payout') || 0,
+    weight: +g('weight') || 0, karat: g('karat'), firm: g('firm'), loan: +g('loan') || 0, rate: +g('rate') || 0, ratePer: g('ratePer') || 'month', due: (rows.find(r => r.id === editId) || {}).due || '', status: g('status') || 'Active', items: g('items'), pieces: (rows.find(r => r.id === editId) || {}).pieces || 0, netWeight: +g('netWeight') || 0,
+    goldRate: +g('goldRate') || 0, commPaid: old.commPaid || 0, commission: +g('commission') || 0, payout: commFor(g('loan')),
+    // fields no longer on the form: kept from the saved entry, or filled in automatically
+    commDate: old.commDate || '',   // payout received is recorded in the Firms tab
+    releaseDate: old.releaseDate || (g('status') === 'Released' ? today() : ''), releaseAmt: old.releaseAmt || 0,
     notes: g('notes'), photos: photos.map(p => p.id)};
   $('#saveBtn').disabled = true; $('#saveBtn').textContent = 'Saving…';
   try { const saved = await call('apiSave', pin, rec); const i = rows.findIndex(r => r.id === saved.id); if (i >= 0) rows[i] = saved; else rows.push(saved);
@@ -580,33 +602,20 @@ form.addEventListener('submit', async e => {
 });
 $('#cancelBtn').addEventListener('click', () => { if (newUploads.length) call('apiTrashPhotos', pin, newUploads).catch(() => {}); resetForm(); go('register'); });
 function startEdit(id){ const r = rows.find(x => x.id === id); if (!r) return; closeOv(); resetForm(); editId = id;
-  ['client', 'date', 'contact', 'address', 'op', 'firm', 'notes', 'due', 'items', 'commDate', 'releaseDate'].forEach(k => form[k].value = r[k] || '');
-  ['weight', 'netWeight', 'pieces', 'goldRate', 'loan', 'rate', 'commission', 'commPaid', 'payout', 'releaseAmt'].forEach(k => form[k].value = r[k] || '');
+  ['client', 'date', 'contact', 'address', 'op', 'firm', 'notes', 'items'].forEach(k => form[k].value = r[k] || '');
+  ['weight', 'netWeight', 'goldRate', 'loan', 'rate', 'commission'].forEach(k => form[k].value = r[k] || '');
   form.status.value = r.status || 'Active'; form.karat.value = r.karat || '22'; form.ratePer.value = r.ratePer === 'year' ? 'year' : 'month'; intPreview();
-  form.commission.dataset.auto = !r.commission || r.commission === commFor(r.loan) ? '1' : ''; commHint();
   photos = (r.photos || []).map(id => ({id, url: photoCache.get(id) || ''}));
   $('#formTitle').textContent = 'Edit entry'; $('#saveBtn').textContent = 'Save changes'; go('add'); renderThumbs(); }
 
-/* commission: 0.85% of the loan (₹850 per ₹1 lakh), until someone types their own */
+/* payout: 0.85% of the loan (₹850 per ₹1 lakh), until someone types their own */
 const COMM_PCT = 0.85;
 const commFor = loan => Math.round((Number(loan) || 0) * COMM_PCT) / 100;
-function autoComm(){ if (form.commission.dataset.auto === '1') form.commission.value = commFor(form.loan.value) || ''; }
-form.loan.addEventListener('input', autoComm);
-form.commission.addEventListener('input', () => form.commission.dataset.auto = form.commission.value === '' ? '1' : '');
 
-/* fill today's rate for the chosen karat until someone types their own */
-function autoRate(){ if (form.goldRate.dataset.auto === '1' && !editId) { const r = rateFor(form.karat.value); form.goldRate.value = r || ''; } }
-form.goldRate.addEventListener('input', () => form.goldRate.dataset.auto = '');
-form.karat.addEventListener('change', autoRate);
 function intPreview(){ const r = {loan: +form.loan.value || 0, rate: +form.rate.value || 0, ratePer: form.ratePer.value, date: form.date.value,
-    status: form.status.value, op: form.op.value, releaseDate: form.releaseDate.value}; const it = interest(r);
+    status: form.status.value, op: form.op.value, releaseDate: (rows.find(x => x.id === editId) || {}).releaseDate || ''}; const it = interest(r);
   $('#intPrev').textContent = it ? (isOpen(r) ? 'Interest till today: ' : 'Interest till release: ') + inr(Math.round(it)) + ' · total ' + inr(Math.round(r.loan + it)) : ''; }
-['loan', 'rate', 'ratePer', 'date', 'status', 'op', 'releaseDate'].forEach(k => form[k].addEventListener('input', intPreview));
-function commHint(){ const c = +form.commission.value || 0, pd = +form.commPaid.value || 0;
-  $('#commBalTxt').textContent = !c ? '' : pd >= c ? 'Commission fully received.' : pd > 0 ? 'Balance to receive: ' + inr(Math.round((c - pd) * 100) / 100) : 'Commission pending: ' + inr(c); }
-form.commPaid.addEventListener('input', () => { if (+form.commPaid.value && !form.commDate.value) form.commDate.value = today(); commHint(); });
-['commission', 'loan'].forEach(k => form[k].addEventListener('input', () => setTimeout(commHint)));
-form.status.addEventListener('change', () => { if (form.status.value === 'Released' && !form.releaseDate.value) form.releaseDate.value = today(); });
+['loan', 'rate', 'ratePer', 'date', 'status', 'op'].forEach(k => form[k].addEventListener('input', intPreview));
 
 /* ---- detail sheet ---- */
 const ov = $('#ov'), sheet = $('#sheet');
@@ -615,13 +624,14 @@ function openDetail(id){
   const r = rows.find(x => x.id === id); if (!r) return; delArm = null;
   const tel = (r.contact || '').replace(/[^\d+]/g, '');
   const it = interest(r), wa = isOpen(r) ? waLink(r) : '';
-  const facts = [['Date', fmtD(r.date)], ['Operation', r.op], ['Status', r.status || 'Active'], ['Items', [r.items, r.pieces ? r.pieces + ' pcs' : ''].filter(Boolean).join(' · ')],
+  const facts = [['Date', fmtD(r.date)], ['Operation', r.op], ['Status', r.status || 'Active'], ['Items', r.items],
     ['Gold', [r.weight ? 'Gross ' + gm(r.weight) : '', r.netWeight ? 'Net ' + gm(r.netWeight) : '', r.weight || r.netWeight ? r.karat + 'K' : ''].filter(Boolean).join(' · ')],
-    ['Gold rate', r.goldRate ? inr(r.goldRate) + ' per g' : ''], ['Firm', r.firm], ['Loan amount', r.loan ? inr(r.loan) : ''], ['Interest', r.rate ? r.rate + '% per ' + (r.ratePer === 'year' ? 'year' : 'month') : ''], ['Due date', r.due ? fmtD(r.due) + (dueInfo(r).label ? ' · ' + dueInfo(r).label : '') : ''],
+    ['Pledge rate', r.goldRate ? inr(r.goldRate) + ' per g' : ''], ['Firm', r.firm], ['Loan amount', r.loan ? inr(r.loan) : ''], ['Interest', r.rate ? r.rate + '% per ' + (r.ratePer === 'year' ? 'year' : 'month') : ''], ['Due date', r.due ? fmtD(r.due) + (dueInfo(r).label ? ' · ' + dueInfo(r).label : '') : ''],
     [isOpen(r) ? 'Interest till today' : 'Interest till release', it ? inr(Math.round(it)) + ' (total ' + inr(Math.round(r.loan + it)) + ')' : ''],
-    ['Commission', r.commission ? inr(r.commission) + (commState(r) === 'received' ? ' · fully received' + (r.commDate ? ' ' + fmtD(r.commDate) : '')
+    ['Commission', r.commission ? inr(r.commission) : ''],
+    ['Payout', r.payout ? inr(r.payout) + (commState(r) === 'received' ? ' · fully received' + (r.commDate ? ' ' + fmtD(r.commDate) : '')
       : commState(r) === 'partial' ? ' · received ' + inr(paidOf(r)) + ' · balance ' + inr(commBal(r)) : ' · pending') : ''],
-    ['Released', [r.releaseDate ? fmtD(r.releaseDate) : '', r.releaseAmt ? inr(r.releaseAmt) + ' paid' : ''].filter(Boolean).join(' · ')], ['Payout', r.payout ? inr(r.payout) : ''], ['Contact', r.contact], ['Address', r.address], ['Notes', r.notes]].filter(p => p[1]);
+    ['Released', [r.releaseDate ? fmtD(r.releaseDate) : '', r.releaseAmt ? inr(r.releaseAmt) + ' paid' : ''].filter(Boolean).join(' · ')], ['Contact', r.contact], ['Address', r.address], ['Notes', r.notes]].filter(p => p[1]);
   sheet.innerHTML = `<div class="sh-h"><h2>${esc(r.client)}</h2><button class="x" data-close aria-label="Close">×</button></div>
     <dl class="dl">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Contact' && tel ? `<a href="tel:${esc(tel)}">${esc(v)}</a>` : esc(v)}</dd>`).join('')}</dl>
     <div class="thumbs" id="dThumbs">${(r.photos || []).map(p => `<button class="th" data-photo="${esc(p)}"><span>Loading…</span></button>`).join('') || '<p class="msg">No bill photo.</p>'}</div>
@@ -645,22 +655,22 @@ ov.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) closeOv(); });
 
-/* ---- firms: commission statements and payments ---- */
+/* ---- firms: payout statements and payments ---- */
 let stFirm = '', payDelArm = null;
-const firmCases = f => sorted().filter(r => (r.firm || '').trim() === f && +r.commission > 0);
+const firmCases = f => sorted().filter(r => (r.firm || '').trim() === f && payOf(r) > 0);
 function renderFirms(){
   if (stFirm) return renderStmt();
   $('#firmList').hidden = false; $('#firmStmt').hidden = true;
   const names = uniq('firm');
   const list = names.map(f => { const a = firmCases(f); const lp = payments.filter(p => p.firm === f).sort((x, y) => y.date.localeCompare(x.date))[0];
-    return {f, n: a.length, c: sum(a, 'commission'), p: a.reduce((t, r) => t + paidOf(r), 0), b: a.reduce((t, r) => t + commBal(r), 0), last: lp ? lp.date : ''}; })
+    return {f, n: a.length, c: a.reduce((t, r) => t + payOf(r), 0), p: a.reduce((t, r) => t + paidOf(r), 0), b: a.reduce((t, r) => t + commBal(r), 0), last: lp ? lp.date : ''}; })
     .sort((a, b) => b.b - a.b);
   $('#firmsT tbody').innerHTML = list.map(x => `<tr data-firm="${esc(x.f)}"><td class="c">${esc(x.f)}</td><td class="n">${x.n}</td><td class="n">${esc(inr(x.c))}</td><td class="n">${esc(inr(x.p))}</td>
     <td class="n money">${esc(inr(x.b))}</td><td class="nw">${esc(fmtD(x.last)) || '—'}</td></tr>`).join('')
     || '<tr><td colspan="6" class="empty">No firms yet. Add an entry with a firm name first.</td></tr>';
 }
 $('#firmsT tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-firm]'); if (!tr) return;
-  stFirm = tr.dataset.firm; $('#stFrom').value = ''; $('#stTo').value = ''; $('#stShow').value = ''; window.scrollTo(0, 0); renderStmt(); });
+  stFirm = tr.dataset.firm; $('#rDate').value = today(); $('#rAmt').value = ''; $('#rNote').value = ''; $('#rPrev').textContent = ''; $('#stFrom').value = ''; $('#stTo').value = ''; $('#stShow').value = ''; window.scrollTo(0, 0); renderStmt(); });
 $('#stBack').addEventListener('click', () => { stFirm = ''; renderFirms(); });
 ['#stFrom', '#stTo', '#stShow'].forEach(s => $(s).addEventListener('input', renderStmt));
 
@@ -670,17 +680,17 @@ function stmtData(){
   const cases = firmCases(stFirm).filter(r => inRange(r.date || '') &&
     (!show || (show === 'due' ? commBal(r) > 0 : commState(r) === 'received'))).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const pays = payments.filter(p => p.firm === stFirm && inRange(p.date)).sort((a, b) => a.date.localeCompare(b.date));
-  return {from, to, show, cases, pays, c: sum(cases, 'commission'), p: cases.reduce((t, r) => t + paidOf(r), 0), b: cases.reduce((t, r) => t + commBal(r), 0)};
+  return {from, to, show, cases, pays, c: cases.reduce((t, r) => t + payOf(r), 0), p: cases.reduce((t, r) => t + paidOf(r), 0), b: cases.reduce((t, r) => t + commBal(r), 0)};
 }
 const statePill = r => { const st = commState(r); return `<span class="pill ${st === 'received' ? 'paid' : st === 'partial' ? 'part' : 'over'}">${COMM_LABEL[st] || ''}</span>`; };
 function renderStmt(){
   $('#firmList').hidden = true; $('#firmStmt').hidden = false; $('#stName').textContent = stFirm;
   const d = stmtData();
-  $('#stSum').innerHTML = [['Commission', d.c], ['Received', d.p], ['Balance due', d.b]].map(([l, v]) => `<div><b class="${l === 'Balance due' ? 'money' : ''}">${esc(inr(v))}</b><span>${l} · ${d.cases.length} cases</span></div>`).join('');
+  $('#stSum').innerHTML = [['Payout', d.c], ['Received', d.p], ['Balance due', d.b]].map(([l, v]) => `<div><b class="${l === 'Balance due' ? 'money' : ''}">${esc(inr(v))}</b><span>${l} · ${d.cases.length} cases</span></div>`).join('');
   $('#stT tbody').innerHTML = d.cases.map(r => `<tr data-id="${esc(r.id)}"><td class="nw">${esc(fmtD(r.date))}</td><td class="c">${esc(r.client)}</td><td class="n">${esc(inr(r.loan))}</td>
-    <td class="n">${esc(inr(r.commission))}</td><td class="n">${esc(inr(paidOf(r)))}</td><td class="n money">${esc(inr(commBal(r)))}</td><td>${statePill(r)}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="empty">No cases for this period.</td></tr>';
-  $('#stT tfoot').innerHTML = d.cases.length ? `<tr><td>Total</td><td></td><td class="n">${esc(inr(sum(d.cases, 'loan')))}</td><td class="n">${esc(inr(d.c))}</td><td class="n">${esc(inr(d.p))}</td><td class="n money">${esc(inr(d.b))}</td><td></td></tr>` : '';
+    <td class="n">${esc(inr(payOf(r)))}</td><td class="n">${esc(inr(paidOf(r)))}</td><td class="nw">${paidOf(r) ? esc(fmtD(r.commDate)) : ''}</td><td class="n money">${esc(inr(commBal(r)))}</td><td>${statePill(r)}</td></tr>`).join('')
+    || '<tr><td colspan="8" class="empty">No cases for this period.</td></tr>';
+  $('#stT tfoot').innerHTML = d.cases.length ? `<tr><td>Total</td><td></td><td class="n">${esc(inr(sum(d.cases, 'loan')))}</td><td class="n">${esc(inr(d.c))}</td><td class="n">${esc(inr(d.p))}</td><td></td><td class="n money">${esc(inr(d.b))}</td><td></td></tr>` : '';
   $('#payT tbody').innerHTML = d.pays.slice().reverse().map(p => `<tr><td class="nw">${esc(fmtD(p.date))}</td><td class="n money">${esc(inr(p.amount))}</td>
     <td>${(p.alloc || []).length} case${(p.alloc || []).length === 1 ? '' : 's'}${p.unallocated > 0.009 ? ` · ${esc(inr(p.unallocated))} not matched` : ''}</td><td>${esc(p.note)}</td>
     <td><button class="btn ghost dark" style="min-height:36px" data-undo="${esc(p.id)}">Undo</button></td></tr>`).join('')
@@ -694,66 +704,199 @@ $('#payT tbody').addEventListener('click', async e => { const b = e.target.close
   catch(err){ fail(err); b.disabled = false; b.textContent = 'Undo'; } });
 function mergeRecs(list){ (list || []).forEach(n => { const i = rows.findIndex(r => r.id === n.id); if (i >= 0) rows[i] = n; }); }
 
-/* record a payment: split oldest first, each line can be changed */
-let payLines = [];
-function autoSplit(total){ let left = Math.round((+total || 0) * 100) / 100;
-  payLines.forEach(l => { const a = Math.min(l.bal, left); l.amt = Math.round(a * 100) / 100; left = Math.round((left - l.amt) * 100) / 100; }); }
-function payTotals(){ const amt = +$('#pAmt').value || 0, al = Math.round(payLines.reduce((t, l) => t + (+l.amt || 0), 0) * 100) / 100;
-  $('#pTot').textContent = `Split over cases: ${inr(al)} · Left over: ${inr(Math.round((amt - al) * 100) / 100)}`;
-  $('#pTot').className = 'msg' + (al > amt + 0.009 ? ' err' : ''); }
-function drawLines(){ $('#pLines').innerHTML = payLines.map((l, i) => `<div class="alloc-r"><div><div class="c">${esc(l.client)}</div><div class="s">${esc(fmtD(l.date))} · balance ${esc(inr(l.bal))}</div></div>
-  <input type="number" min="0" step="0.01" inputmode="decimal" data-li="${i}" value="${l.amt || ''}" aria-label="Amount for ${esc(l.client)}"></div>`).join('')
-  || '<p class="msg">This firm has no pending commission. The payment will be saved as left over.</p>'; payTotals(); }
-$('#stPay').addEventListener('click', () => {
-  payLines = firmCases(stFirm).filter(r => commBal(r) > 0).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.created || 0) - (b.created || 0))
-    .map(r => ({id: r.id, client: r.client, date: r.date, bal: commBal(r), amt: 0}));
-  sheet.innerHTML = `<div class="sh-h"><h2>Payment from ${esc(stFirm)}</h2><button class="x" data-close aria-label="Close">×</button></div>
-    <form id="payForm"><div class="grid"><label>Date paid<input id="pDate" type="date" required value="${today()}"></label>
-    <label>Amount paid (₹)<input id="pAmt" type="number" min="1" step="0.01" inputmode="decimal" required></label>
-    <label class="full">Note<input id="pNote" placeholder="e.g. Saturday cash, UPI ref"></label></div>
-    <p class="msg" style="margin-top:12px">Split over pending cases, oldest first. You can change any amount.</p>
-    <div class="alloc" id="pLines"></div><p class="msg" id="pTot"></p>
-    <div class="formacts"><button class="btn gold" type="submit" id="pSave">Save payment</button></div><p class="msg err" id="pErr"></p></form>`;
-  ov.hidden = false; drawLines(); setTimeout(() => $('#pAmt').focus(), 50);
-});
-document.addEventListener('input', e => {
-  if (e.target.id === 'pAmt') { autoSplit(e.target.value); drawLines(); }
-  else if (e.target.dataset && e.target.dataset.li !== undefined) { const l = payLines[+e.target.dataset.li]; if (l) l.amt = Math.min(+e.target.value || 0, l.bal); payTotals(); }
-});
-document.addEventListener('submit', async e => {
-  if (e.target.id !== 'payForm') return; e.preventDefault();
-  const amount = +$('#pAmt').value || 0, alloc = payLines.filter(l => +l.amt > 0).map(l => ({id: l.id, amt: +l.amt}));
-  const btn = $('#pSave'); btn.disabled = true; btn.textContent = 'Saving…';
-  try { const res = await call('apiPayCommission', pin, {firm: stFirm, date: $('#pDate').value, amount, alloc, note: $('#pNote').value.trim()});
-    mergeRecs(res.records); payments.push(res.payment); closeOv(); toast('Payment saved'); renderStmt(); }
-  catch(err){ $('#pErr').textContent = errText(err); btn.disabled = false; btn.textContent = 'Save payment'; }
-});
+/* payment received: split over pending cases, oldest first */
+function firmPending(){ return firmCases(stFirm).filter(r => commBal(r) > 0).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.created || 0) - (b.created || 0)); }
+function splitPay(total){ let left = Math.round((+total || 0) * 100) / 100; const alloc = [];
+  for (const r of firmPending()) { if (left <= 0) break; const a = Math.round(Math.min(commBal(r), left) * 100) / 100; alloc.push({id: r.id, amt: a, client: r.client, bal: commBal(r)}); left = Math.round((left - a) * 100) / 100; }
+  return {alloc, left}; }
+$('#rAmt').addEventListener('input', () => { const amt = +$('#rAmt').value || 0, bal = firmPending().reduce((t, r) => t + commBal(r), 0);
+  if (!amt) { $('#rPrev').textContent = ''; return; }
+  const {alloc, left} = splitPay(amt), full = alloc.filter(a => a.amt >= a.bal).length, part = alloc.length - full;
+  $('#rPrev').innerHTML = `Pending now <b>${esc(inr(bal))}</b> → balance after this payment <b>${esc(inr(Math.max(0, Math.round((bal - amt) * 100) / 100)))}</b>. ` +
+    `Clears ${full} case${full === 1 ? '' : 's'}` + (part ? ', part-pays 1 more' : '') + ' (oldest first).' + (left > 0 ? ` ${esc(inr(left))} more than pending, kept as advance.` : ''); });
+$('#rcvForm').addEventListener('submit', async e => { e.preventDefault();
+  const amount = +$('#rAmt').value || 0; if (!amount) return; const {alloc} = splitPay(amount);
+  const btn = $('#rSave'); btn.disabled = true; btn.textContent = 'Saving…';
+  try { const res = await call('apiPayCommission', pin, {firm: stFirm, date: $('#rDate').value || today(), amount, alloc: alloc.map(a => ({id: a.id, amt: a.amt})), note: $('#rNote').value.trim()});
+    mergeRecs(res.records); payments.push(res.payment); $('#rAmt').value = ''; $('#rNote').value = ''; $('#rPrev').textContent = ''; toast('Payment saved'); renderStmt(); }
+  catch(err){ fail(err); }
+  btn.disabled = false; btn.textContent = 'Save payment'; });
 
-/* share with the firm: WhatsApp/phone share sheet, or print / save as PDF */
+/* share with the firm: PDF (WhatsApp), text, or print */
 function stmtText(){
   const d = stmtData(), period = d.from || d.to ? `${d.from ? fmtD(d.from) : 'start'} to ${d.to ? fmtD(d.to) : fmtD(today())}` : 'All cases till ' + fmtD(today());
-  const line = (r, i) => `${i + 1}. ${fmtD(r.date)} ${r.client} - loan ${inr(r.loan)} - comm ${inr(r.commission)}` + (paidOf(r) ? ` - paid ${inr(paidOf(r))}` : '') + (commBal(r) ? ` - balance ${inr(commBal(r))}` : '');
+  const line = (r, i) => `${i + 1}. ${fmtD(r.date)} ${r.client} - loan ${inr(r.loan)} - payout ${inr(payOf(r))}` + (paidOf(r) ? ` - paid ${inr(paidOf(r))}` + (r.commDate ? ' on ' + fmtD(r.commDate) : '') : '') + (commBal(r) ? ` - balance ${inr(commBal(r))}` : '');
   const paid = d.cases.filter(r => commState(r) === 'received'), due = d.cases.filter(r => commBal(r) > 0);
-  return [`*S.M GOLD*`, `*Commission statement - ${stFirm}*`, period, '',
-    `*Pending / part paid (${due.length})*`, ...(due.length ? due.map(line) : ['None']), '',
+  return [`*S.M GOLD*`, `*Payout statement - ${stFirm}*`, period, '',
+    `*Pending payout (${due.length})*`, ...(due.length ? due.map(line) : ['None']), '',
     `*Fully paid (${paid.length})*`, ...(paid.length ? paid.map(line) : ['None']), '',
-    `Total commission: ${inr(d.c)}`, `Received: ${inr(d.p)}`, `*Balance due: ${inr(d.b)}*`].join('\n');
+    `*Payments received*`, ...(d.pays.length ? d.pays.map(p => `${fmtD(p.date)} - ${inr(p.amount)}` + (p.note ? ' (' + p.note + ')' : '')) : ['None']), '',
+    `Total payout: ${inr(d.c)}`, `Received: ${inr(d.p)}`, `*Balance to receive: ${inr(d.b)}*`].join('\n');
 }
 $('#stShare').addEventListener('click', async () => {
   const text = stmtText();
-  if (navigator.share) { try { await navigator.share({title: 'Commission statement - ' + stFirm, text}); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({title: 'Payout statement - ' + stFirm, text}); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 });
-$('#stPrint').addEventListener('click', () => {
-  const d = stmtData();
-  const rowsHtml = d.cases.map(r => `<tr><td>${esc(fmtD(r.date))}</td><td>${esc(r.client)}</td><td class="n">${esc(inr(r.loan))}</td><td class="n">${esc(inr(r.commission))}</td><td class="n">${esc(inr(paidOf(r)))}</td><td class="n">${esc(inr(commBal(r)))}</td><td>${COMM_LABEL[commState(r)] || ''}</td></tr>`).join('');
-  const payHtml = d.pays.map(p => `<tr><td>${esc(fmtD(p.date))}</td><td class="n">${esc(inr(p.amount))}</td><td>${esc(p.note)}</td></tr>`).join('');
-  $('#printArea').innerHTML = `<h1>S.M GOLD</h1><h2 style="font-size:16px;margin:0 0 4px">Commission statement: ${esc(stFirm)}</h2><p>${d.from || d.to ? 'Period ' + esc(d.from ? fmtD(d.from) : 'start') + ' to ' + esc(d.to ? fmtD(d.to) : fmtD(today())) : 'All cases'} · printed ${esc(fmtD(today()))}</p>
-    <p><b>Total commission ${esc(inr(d.c))} · Received ${esc(inr(d.p))} · Balance due ${esc(inr(d.b))}</b></p>
-    <table><thead><tr><th>Date</th><th>Client</th><th class="n">Loan</th><th class="n">Commission</th><th class="n">Received</th><th class="n">Balance</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-    ${payHtml ? `<h2 style="font-size:15px">Payments received</h2><table><thead><tr><th>Date</th><th class="n">Amount</th><th>Note</th></tr></thead><tbody>${payHtml}</tbody></table>` : ''}`;
-  try { window.print(); } catch(e){ toast('Printing is not available here. Use Share instead.'); }
+/* the statement as a printable page; also turned into a PDF by Google */
+function stmtHtml(forPdf){
+  const d = stmtData(), rs = n => (forPdf ? 'Rs. ' : '₹') + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 2});
+  const period = d.from || d.to ? 'Period ' + (d.from ? fmtD(d.from) : 'start') + ' to ' + (d.to ? fmtD(d.to) : fmtD(today())) : 'All cases till ' + fmtD(today());
+  const due = d.cases.filter(r => commBal(r) > 0), paid = d.cases.filter(r => commState(r) === 'received');
+  const tbl = (head, body) => `<table><thead><tr>${head.map(h => `<th${/^(Loan|Payout|Received|Balance|Amount)/.test(h) ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+  const dueRows = due.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(fmtD(r.date))}</td><td>${esc(r.client)}</td><td class="n">${esc(rs(r.loan))}</td><td class="n">${esc(rs(payOf(r)))}</td><td class="n">${esc(rs(paidOf(r)))}</td><td>${paidOf(r) ? esc(fmtD(r.commDate)) : ''}</td><td class="n"><b>${esc(rs(commBal(r)))}</b></td></tr>`).join('');
+  const paidRows = paid.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(fmtD(r.date))}</td><td>${esc(r.client)}</td><td class="n">${esc(rs(r.loan))}</td><td class="n">${esc(rs(payOf(r)))}</td><td>${esc(fmtD(r.commDate))}</td></tr>`).join('');
+  const payRows = d.pays.map(p => `<tr><td>${esc(fmtD(p.date))}</td><td class="n">${esc(rs(p.amount))}</td><td>${esc(p.note)}</td></tr>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payout statement ${esc(stFirm)}</title><style>
+    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:18px}
+    h1{font-size:22px;margin:0;color:#6e1a2b}h2{font-size:15px;margin:2px 0 2px}h3{font-size:13px;margin:16px 0 4px;color:#6e1a2b}
+    .sub{color:#555;margin:0 0 10px}.sum{width:100%;border-collapse:collapse;margin:6px 0 4px}.sum td{border:1px solid #c9a24a;padding:6px 8px;text-align:center;font-size:12px}
+    .sum b{display:block;font-size:15px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #aaa;padding:4px 6px;text-align:left}th{background:#f3ece0}.n{text-align:right}
+  </style></head><body><h1>S.M GOLD</h1><h2>Payout statement: ${esc(stFirm)}</h2><p class="sub">${esc(period)} · printed ${esc(fmtD(today()))}</p>
+    <table class="sum"><tr><td>Total payout<b>${esc(rs(d.c))}</b></td><td>Received<b>${esc(rs(d.p))}</b></td><td>Balance to receive<b>${esc(rs(d.b))}</b></td></tr></table>
+    <h3>Pending payout (${due.length} case${due.length === 1 ? '' : 's'})</h3>${due.length ? tbl(['#', 'Date', 'Client', 'Loan', 'Payout', 'Received', 'Paid on', 'Balance'], dueRows) : '<p>None</p>'}
+    <h3>Fully paid (${paid.length} case${paid.length === 1 ? '' : 's'})</h3>${paid.length ? tbl(['#', 'Date', 'Client', 'Loan', 'Payout', 'Paid on'], paidRows) : '<p>None</p>'}
+    <h3>Payments received</h3>${payRows ? tbl(['Date paid', 'Amount', 'Note'], payRows) : '<p>None yet</p>'}
+  </body></html>`;
+}
+function printStmt(){ const doc = stmtHtml(false); $('#printArea').innerHTML = doc.slice(doc.indexOf('<body>') + 6, doc.indexOf('</body>'));
+  try { window.print(); } catch(e){ toast('Printing is not available here. Use Share as text instead.'); } }
+$('#stPrint').addEventListener('click', printStmt);
+let pdfFile = null;
+$('#stPdf').addEventListener('click', async () => {
+  const b = $('#stPdf'); b.disabled = true; b.textContent = 'Making PDF…';
+  try { const b64 = await call('apiStatementPdf', pin, stmtHtml(true));
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    pdfFile = new File([bytes], `${stFirm} payout statement ${fmtD(today()).replace(/\//g, '-')}.pdf`.replace(/[\\/:*?"<>|]/g, ''), {type: 'application/pdf'});
+    const canShare = navigator.canShare && navigator.canShare({files: [pdfFile]});
+    sheet.innerHTML = `<div class="sh-h"><h2>PDF ready</h2><button class="x" data-close aria-label="Close">×</button></div>
+      <p class="msg">${esc(pdfFile.name)}</p><div class="formacts" style="margin-top:14px">
+      ${canShare ? '<button class="btn wa" type="button" id="pdfShare">Share (choose WhatsApp)</button>' : ''}<button class="btn ghost dark" type="button" id="pdfSave">Download</button></div>
+      ${canShare ? '' : '<p class="msg">After downloading, open WhatsApp, tap the attach (📎) button, choose Document and pick this PDF.</p>'}`;
+    ov.hidden = false; }
+  catch(err){ if (PREVIEW) printStmt(); else fail(err); }
+  b.disabled = false; b.textContent = 'Share PDF on WhatsApp';
 });
+ov.addEventListener('click', async e => {
+  if (e.target.closest('#pdfShare') && pdfFile) { try { await navigator.share({files: [pdfFile], title: pdfFile.name}); closeOv(); } catch(err){ if (err && err.name !== 'AbortError') toast('Could not share. Use Download instead.'); } }
+  if (e.target.closest('#pdfSave') && pdfFile) { const a = document.createElement('a'); a.href = URL.createObjectURL(pdfFile); a.download = pdfFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('PDF saved to Downloads'); }
+});
+
+/* ---- S.M Repledge and S.M GOLD ACQUIRED lists ---- */
+const KARATS = ['24', '22', '20', '18', '14'];
+const LISTS_UI = {
+  repledge: {title: 'S.M Repledge', one: 'repledge client', nameKey: 'client', fields: [
+    ['client', 'Client name *', 'text', {req: 1}], ['date', 'Date *', 'date', {req: 1}], ['contact', 'Contact', 'tel'], ['landmark', 'Landmark', 'text'],
+    ['address', 'Address', 'area', {full: 1}], ['items', 'Items', 'text'], ['karat', 'Karat', 'karat'], ['grams', 'Total gram', 'num3'],
+    ['loan', 'Loan amount (₹)', 'num'], ['commission', 'Commission (₹)', 'num'], ['roi', 'ROI (% per month)', 'num'], ['monthlyInt', 'Monthly interest (₹)', 'num'],
+    ['ownFund', 'Own fund (₹)', 'num'], ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}]]},
+  acquired: {title: 'S.M GOLD ACQUIRED', one: 'item', nameKey: 'name', fields: [
+    ['name', 'Name *', 'text', {req: 1}], ['items', 'Items', 'text'], ['karat', 'Karat', 'karat'], ['grams', 'Total gram', 'num3'],
+    ['loan', 'Loan amount (₹)', 'num'], ['notes', 'Notes', 'area', {full: 1}]]}
+};
+/* interest falls due every month on the pledge date's day (month end if that day is missing) */
+function nextInt(r, from){ from = from || today(); const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date || ''); if (!m || r.status === 'Closed') return '';
+  let y = +from.slice(0, 4), mo = +from.slice(5, 7);
+  for (let i = 0; i < 3; i++) { const last = new Date(y, mo, 0).getDate(), d = y + '-' + pad(mo) + '-' + pad(Math.min(+m[3], last));
+    if (d >= from && d > r.date) return d; if (++mo > 12) { mo = 1; y++; } }
+  return ''; }
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+function intInfo(r){ const d = nextInt(r); if (!d) return {d: '', cls: '', label: ''};
+  return d === today() ? {d, cls: 'over', label: 'Interest due today'} : d === tomorrow() ? {d, cls: 'soon', label: 'Due tomorrow'} : {d, cls: '', label: ''}; }
+function waNum(c){ let d = (c || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d.length < 11 ? '' : d; }
+function repWa(r){ const n = waNum(r.contact), d = nextInt(r); if (!n) return '';
+  const msg = `Vanakkam ${r.client}, this is a reminder from S.M GOLD.` + (r.monthlyInt ? ` Your monthly interest of ${inr(r.monthlyInt)}` : ' Your monthly interest') +
+    (r.loan ? ` for the gold loan of ${inr(r.loan)}` : '') + (d ? ` is due on ${fmtD(d)}.` : ' is due.') + ' Thank you.';
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); }
+function remindBar(){ const due = items.repledge.filter(r => intInfo(r).cls), el = $('#remind');
+  const tabB = document.querySelector('#tabs [data-v="repledge"]'); tabB.textContent = 'S.M Repledge' + (due.length ? ' (' + due.length + ')' : '');
+  if (!due.length) { el.hidden = true; return; }
+  const t = due.filter(r => intInfo(r).cls === 'over'), tm = due.filter(r => intInfo(r).cls === 'soon');
+  el.innerHTML = [t.length ? 'Interest due today: ' + t.map(r => esc(r.client)).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(r => esc(r.client)).join(', ') : '']
+    .filter(Boolean).join(' · ') + ' · <u>Open S.M Repledge</u>';
+  el.hidden = false; }
+$('#remind').addEventListener('click', () => go('repledge'));
+
+document.querySelectorAll('.lview').forEach(sec => { const k = sec.dataset.kind, L = LISTS_UI[k];
+  sec.innerHTML = `<div class="rhead"><h2>${esc(L.title)}</h2><button class="btn gold" type="button" data-add="${k}">+ Add ${esc(L.one)}</button></div>
+    <input type="search" class="lq" placeholder="Search" aria-label="Search ${esc(L.title)}"><p class="count lcount"></p>
+    <table class="stack ltab"><thead></thead><tbody></tbody><tfoot></tfoot></table>`;
+  sec.querySelector('.lq').addEventListener('input', () => renderList(k));
+  sec.querySelector('[data-add]').addEventListener('click', () => openItem(k, ''));
+  sec.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openItem(k, tr.dataset.id); });
+});
+function renderList(k){
+  const sec = $('#v-' + k), L = LISTS_UI[k], q = sec.querySelector('.lq').value.trim().toLowerCase();
+  const all = items[k].slice().sort(k === 'repledge'
+    ? (a, b) => (a.status === 'Closed') - (b.status === 'Closed') || (intInfo(a).d || '9').localeCompare(intInfo(b).d || '9') || (a.client || '').localeCompare(b.client || '')
+    : (a, b) => (b.created || 0) - (a.created || 0));
+  const list = all.filter(r => !q || Object.values(r).join(' ').toLowerCase().includes(q));
+  sec.querySelector('.lcount').textContent = list.length + ' of ' + all.length;
+  const gold = r => [r.items, r.karat ? r.karat + 'K' : '', r.grams ? gm(r.grams) : ''].filter(Boolean).join(' · ');
+  const t = sec.querySelector('table');
+  sec.querySelectorAll('td[data-l]').forEach(c => delete c.dataset.l);
+  if (k === 'repledge') {
+    t.tHead.innerHTML = '<tr><th>Next interest</th><th>Client</th><th>Gold</th><th class="n">Loan</th><th class="n">ROI</th><th class="n">Monthly interest</th><th class="n">Commission</th><th class="n">Own fund</th><th>Date</th></tr>';
+    t.tBodies[0].innerHTML = list.map(r => { const ii = intInfo(r); return `<tr data-id="${esc(r.id)}">
+      <td>${r.status === 'Closed' ? '<span class="pill">Closed</span>' : `<span class="nw">${esc(fmtD(ii.d))}</span>${ii.cls ? `<br><span class="pill ${ii.cls}">${ii.label}</span>` : ''}`}</td>
+      <td><div class="c">${esc(r.client)}</div><div class="s">${esc([r.contact, r.landmark].filter(Boolean).join(' · '))}</div></td>
+      <td>${esc(gold(r))}</td><td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td><td class="n">${r.roi ? esc(r.roi) + '%' : ''}</td>
+      <td class="n money">${r.monthlyInt ? esc(inr(r.monthlyInt)) : ''}</td><td class="n">${r.commission ? esc(inr(r.commission)) : ''}</td>
+      <td class="n">${r.ownFund ? esc(inr(r.ownFund)) : ''}</td><td class="nw">${esc(fmtD(r.date))}</td></tr>`; }).join('');
+    const open = list.filter(r => r.status !== 'Closed');
+    t.tFoot.innerHTML = list.length ? `<tr><td>Total (active)</td><td></td><td class="nw">${esc(gm(sum(open, 'grams')))}</td><td class="n">${esc(inr(sum(open, 'loan')))}</td><td></td>
+      <td class="n money">${esc(inr(sum(open, 'monthlyInt')))}</td><td class="n">${esc(inr(sum(open, 'commission')))}</td><td class="n">${esc(inr(sum(open, 'ownFund')))}</td><td></td></tr>` : '';
+  } else {
+    t.tHead.innerHTML = '<tr><th>Added</th><th>Name</th><th>Items</th><th>Karat</th><th class="n">Total gram</th><th class="n">Loan</th><th>Notes</th></tr>';
+    t.tBodies[0].innerHTML = list.map(r => `<tr data-id="${esc(r.id)}"><td class="nw">${esc(r.created ? fmtD((d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()))(new Date(r.created))) : '')}</td>
+      <td class="c">${esc(r.name)}</td><td>${esc(r.items)}</td><td>${r.karat ? esc(r.karat) + 'K' : ''}</td><td class="n">${r.grams ? esc(gm(r.grams)) : ''}</td>
+      <td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td><td>${esc(r.notes)}</td></tr>`).join('');
+    t.tFoot.innerHTML = list.length ? `<tr><td>Total</td><td></td><td></td><td></td><td class="n">${esc(gm(sum(list, 'grams')))}</td><td class="n">${esc(inr(sum(list, 'loan')))}</td><td></td></tr>` : '';
+  }
+  if (!list.length) t.tBodies[0].innerHTML = `<tr><td colspan="9" class="empty">${all.length ? 'Nothing matches the search.' : 'Nothing added yet. Tap "+ Add ' + esc(L.one) + '".'}</td></tr>`;
+}
+let itemDelArm = null;
+function openItem(k, id){
+  const L = LISTS_UI[k], r = items[k].find(x => x.id === id) || {}; itemDelArm = null;
+  const inp = ([key, label, type, o = {}]) => { const v = esc(r[key] ?? ''), req = o.req ? ' required' : '';
+    const ctl = type === 'area' ? `<textarea name="${key}" rows="2">${v}</textarea>`
+      : type === 'karat' ? `<select name="${key}">${KARATS.map(x => `<option${(r[key] || '22') === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`
+      : type === 'select' ? `<select name="${key}">${o.opts.map(x => `<option${(r[key] || o.opts[0]) === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`
+      : type === 'date' ? `<input name="${key}" type="date" value="${v || (o.req ? today() : '')}"${req}>`
+      : type === 'tel' ? `<input name="${key}" type="tel" inputmode="tel" value="${v}">`
+      : type.startsWith('num') ? `<input name="${key}" type="number" min="0" step="${type === 'num3' ? '0.001' : '0.01'}" inputmode="decimal" value="${r[key] ? v : ''}">`
+      : `<input name="${key}" value="${v}"${req}>`;
+    return `<label${o.full ? ' class="full"' : ''}>${label}${ctl}</label>`; };
+  const wa = k === 'repledge' && id && r.status !== 'Closed' ? repWa(r) : '';
+  sheet.innerHTML = `<div class="sh-h"><h2>${id ? esc(r[L.nameKey]) : 'New ' + esc(L.one)}</h2><button class="x" data-close aria-label="Close">×</button></div>
+    ${k === 'repledge' && id && nextInt(r) ? `<p class="msg" style="margin:-4px 0 12px">Next interest date: <b>${esc(fmtD(nextInt(r)))}</b></p>` : ''}
+    <form id="itemForm" data-kind="${k}" data-id="${esc(id)}" class="grid">${L.fields.map(inp).join('')}</form>
+    ${k === 'repledge' ? '<p class="msg" id="mIntHint">Monthly interest fills in from loan × ROI. Type over it if it is different.</p>' : ''}
+    <div class="formacts" style="margin-top:14px"><button class="btn gold" type="submit" form="itemForm" id="itemSave">${id ? 'Save changes' : 'Save'}</button>
+    ${id ? `<button class="btn danger" type="button" data-idel="${esc(id)}">Delete</button>` : ''}${wa ? `<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ''}</div>
+    <p class="msg err" id="itemErr"></p>`;
+  const f = $('#itemForm');
+  if (k === 'repledge') { const auto = () => { if (f.monthlyInt.dataset.auto === '1') { const v = Math.round((+f.loan.value || 0) * (+f.roi.value || 0)) / 100; f.monthlyInt.value = v || ''; } };
+    f.monthlyInt.dataset.auto = !r.monthlyInt || r.monthlyInt === Math.round((r.loan || 0) * (r.roi || 0)) / 100 ? '1' : '';
+    f.loan.addEventListener('input', auto); f.roi.addEventListener('input', auto);
+    f.monthlyInt.addEventListener('input', () => f.monthlyInt.dataset.auto = f.monthlyInt.value === '' ? '1' : ''); }
+  ov.hidden = false; setTimeout(() => f.querySelector('input').focus(), 50);
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'itemForm') return; e.preventDefault();
+  const f = e.target, k = f.dataset.kind, rec = {id: f.dataset.id};
+  LISTS_UI[k].fields.forEach(([key, , type]) => { const v = f[key].value.trim(); rec[key] = type.startsWith('num') ? (+v || 0) : v; });
+  const b = $('#itemSave'); b.disabled = true; b.textContent = 'Saving…';
+  try { const saved = await call('apiSaveItem', pin, k, rec); const a = items[k], i = a.findIndex(x => x.id === saved.id); if (i >= 0) a[i] = saved; else a.push(saved);
+    closeOv(); toast(rec.id ? 'Saved' : 'Added'); renderList(k); remindBar(); }
+  catch(err){ $('#itemErr').textContent = errText(err); fail(err); b.disabled = false; b.textContent = 'Save'; }
+});
+ov.addEventListener('click', async e => { const b = e.target.closest('[data-idel]'); if (!b) return;
+  const f = $('#itemForm'), k = f.dataset.kind, id = b.dataset.idel;
+  if (itemDelArm !== id) { itemDelArm = id; b.textContent = 'Tap again to delete'; return; }
+  b.disabled = true; b.textContent = 'Deleting…';
+  try { await call('apiDeleteItem', pin, k, id); items[k] = items[k].filter(x => x.id !== id); closeOv(); toast('Deleted'); renderList(k); remindBar(); }
+  catch(err){ fail(err); b.disabled = false; b.textContent = 'Delete'; } });
 
 /* ---- installable app ---- */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
