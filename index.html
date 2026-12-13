@@ -170,7 +170,7 @@ th{border-bottom-color:var(--gold)}
 <div id="lock" class="lock">
   <form id="pinForm" class="pinbox">
     <div class="seal">₹</div>
-    <h1>S.M GOLD</h1>
+    <h1>S.M AGENCIES</h1>
     <label for="pin" class="msg">Enter PIN to open</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
     <button class="btn gold" type="submit" id="pinBtn">Open register</button>
@@ -181,7 +181,7 @@ th{border-bottom-color:var(--gold)}
 
 <div id="app" hidden>
   <header class="top">
-    <div class="bar"><div class="seal">₹</div><h1>S.M GOLD</h1>
+    <div class="bar"><div class="seal">₹</div><h1>S.M AGENCIES</h1>
       <div class="acts"><button class="ghost instBtn" hidden>Install app</button><button id="refresh" class="ghost">Refresh</button><button id="lockBtn" class="ghost">Lock</button></div></div>
     <p class="gold-line" id="goldLine" hidden></p>
     <p class="sub" id="monthLabel"></p>
@@ -828,7 +828,8 @@ const PLEDGE_HEAD = [['client', 'Client name *', 'text', {req: 1}], ['date', 'Da
 const LISTS_UI = {
   repledge: {title: 'S.M Repledge', one: 'repledge client', nameKey: 'client', interest: 1, fields: [...PLEDGE_HEAD,
     ['commission', 'Commission (₹)', 'num'], ['roi', 'ROI (% per month)', 'num'], ['monthlyInt', 'Monthly interest (₹)', 'num'],
-    ['ownFund', 'Own fund (₹)', 'num'], ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}]]},
+    ['ownFund', 'Own fund (₹)', 'num'], ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}],
+    ['jewelPhotos', 'Jewel photo', 'photos'], ['billPhotos', 'Bill photo', 'photos']]},
   clientbill: {title: 'S.M Client Bill', one: 'client bill', nameKey: 'client', interest: 1, bill: 1, fields: [...PLEDGE_HEAD,
     ['roi', 'ROI (% per month)', 'num'], ['monthlyInt', 'Monthly interest (₹)', 'num'],
     ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}],
@@ -861,19 +862,23 @@ const intRecv = r => Math.round(intPays(r).reduce((t, p) => t + (+p.amt || 0), 0
 const intMonths = r => monthsUpTo(r, r.status === 'Closed' && r.closedDate ? r.closedDate : today());
 const intTotal = r => Math.round(intMonths(r) * (+r.monthlyInt || 0) * 100) / 100;
 const intPend = r => Math.max(0, Math.round((intTotal(r) - intRecv(r)) * 100) / 100);
+/* what the client must pay on the next interest date: that month's interest plus anything still pending */
+const intNextAmt = r => { const d = nextInt(r); return d ? Math.max(0, Math.round((monthsUpTo(r, d) * (+r.monthlyInt || 0) - intRecv(r)) * 100) / 100) : 0; };
 function intInfo(r){ const d = nextInt(r); if (!d) return {d: '', cls: '', label: ''};
   if (+r.monthlyInt && intRecv(r) >= monthsUpTo(r, d) * r.monthlyInt) return {d, cls: '', label: ''};   // already paid for that date
   return d === today() ? {d, cls: 'over', label: 'Interest due today'} : d === tomorrow() ? {d, cls: 'soon', label: 'Due tomorrow'} : {d, cls: '', label: ''}; }
 function waNum(c){ let d = (c || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d.length < 11 ? '' : d; }
 function repWa(r){ const n = waNum(r.contact), d = nextInt(r); if (!n) return '';
-  const msg = `Vanakkam ${r.client}, this is a reminder from S.M GOLD.` + (r.monthlyInt ? ` Your monthly interest of ${inr(r.monthlyInt)}` : ' Your monthly interest') +
+  const amt = intNextAmt(r) || +r.monthlyInt;
+  const msg = `Vanakkam ${r.client}, this is a reminder from S.M AGENCIES.` + (amt ? ` Your interest of ${inr(amt)}` : ' Your monthly interest') +
     (r.loan ? ` for the gold loan of ${inr(r.loan)}` : '') + (d ? ` is due on ${fmtD(d)}.` : ' is due.') + ' Thank you.';
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); }
 function remindBar(){ const due = items.repledge.filter(r => intInfo(r).cls), el = $('#remind');
   const tabB = document.querySelector('#tabs [data-v="repledge"]'); tabB.textContent = 'S.M Repledge' + (due.length ? ' (' + due.length + ')' : '');
   if (!due.length) { el.hidden = true; return; }
   const t = due.filter(r => intInfo(r).cls === 'over'), tm = due.filter(r => intInfo(r).cls === 'soon');
-  el.innerHTML = [t.length ? 'Interest due today: ' + t.map(r => esc(r.client)).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(r => esc(r.client)).join(', ') : '']
+  const who = r => esc(r.client) + (intNextAmt(r) ? ' ' + esc(inr(intNextAmt(r))) : '');
+  el.innerHTML = [t.length ? 'Interest due today: ' + t.map(who).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(who).join(', ') : '']
     .filter(Boolean).join(' · ') + ' · <u>Open S.M Repledge</u>';
   el.hidden = false; }
 $('#remind').addEventListener('click', () => go('repledge'));
@@ -893,26 +898,26 @@ function renderList(k){
     : (a, b) => (b.created || 0) - (a.created || 0));
   const list = all.filter(r => !q || Object.values(r).join(' ').toLowerCase().includes(q));
   sec.querySelector('.lcount').textContent = list.length + ' of ' + all.length;
-  const gold = r => [r.items, goldTxt(r)].filter(Boolean).join(' · ');
-  const added = r => r.created ? fmtD((d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()))(new Date(r.created))) : '';
   const nPics = (r, ...ks) => { const n = ks.reduce((t, x) => t + arr(r[x]).length, 0); return n ? n + ' photo' + (n > 1 ? 's' : '') : ''; };
+  const gold = r => [r.items, goldTxt(r), k === 'repledge' ? nPics(r, 'jewelPhotos', 'billPhotos') : ''].filter(Boolean).join(' · ');
+  const added = r => r.created ? fmtD((d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()))(new Date(r.created))) : '';
   const t = sec.querySelector('table');
   sec.querySelectorAll('td[data-l]').forEach(c => delete c.dataset.l);
   if (L.interest) {
     const own = k === 'repledge';
-    t.tHead.innerHTML = '<tr><th>Next interest</th><th>Client</th><th>Gold</th><th class="n">Loan</th><th class="n">ROI</th><th class="n">Monthly interest</th><th class="n">Interest pending</th>' +
+    t.tHead.innerHTML = '<tr><th>Next interest</th><th>Client</th><th>Gold</th><th class="n">Loan</th><th class="n">ROI</th><th class="n">Monthly interest</th><th class="n">Interest to collect</th>' +
       (own ? '<th class="n">Commission</th><th class="n">Own fund</th>' : '<th>Photos</th>') + '<th>Date</th></tr>';
     t.tBodies[0].innerHTML = list.map(r => { const ii = intInfo(r), pend = intPend(r); return `<tr data-id="${esc(r.id)}">
       <td>${r.status === 'Closed' ? '<span class="pill">Closed</span>' : `<span class="nw">${esc(fmtD(ii.d))}</span>${ii.cls ? `<br><span class="pill ${ii.cls}">${ii.label}</span>` : ''}`}</td>
       <td><div class="c">${esc(r.client)}</div><div class="s">${esc([r.contact, r.landmark].filter(Boolean).join(' · '))}</div></td>
       <td>${esc(gold(r))}</td><td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td><td class="n">${r.roi ? esc(r.roi) + '%' : ''}</td>
       <td class="n">${r.monthlyInt ? esc(inr(r.monthlyInt)) : ''}</td>
-      <td class="n">${pend ? `<span class="money">${esc(inr(pend))}</span><div class="s">received ${esc(inr(intRecv(r)))}</div>` : intTotal(r) ? '<span class="pill paid">Paid up</span>' : ''}</td>
+      <td class="n">${pend ? `<span class="money">${esc(inr(pend))}</span><div class="s">pending now</div>` : intTotal(r) ? '<span class="pill paid">Paid up</span>' : ''}${r.status !== 'Closed' && intNextAmt(r) ? `<div class="s"><b>${esc(inr(intNextAmt(r)))}</b> due ${esc(fmtD(ii.d))}</div>` : ''}${intRecv(r) ? `<div class="s">received ${esc(inr(intRecv(r)))}</div>` : ''}</td>
       ${own ? `<td class="n">${r.commission ? esc(inr(r.commission)) : ''}</td><td class="n">${r.ownFund ? esc(inr(r.ownFund)) : ''}</td>` : `<td>${esc(nPics(r, 'jewelPhotos', 'billPhotos'))}</td>`}
       <td class="nw">${esc(fmtD(r.date))}</td></tr>`; }).join('');
-    const open = list.filter(r => r.status !== 'Closed'), pendAll = open.reduce((x, r) => x + intPend(r), 0);
+    const open = list.filter(r => r.status !== 'Closed'), pendAll = open.reduce((x, r) => x + intPend(r), 0), nextAll = open.reduce((x, r) => x + intNextAmt(r), 0);
     t.tFoot.innerHTML = list.length ? `<tr><td>Total (active)</td><td></td><td class="nw">${esc(gm(sumGold(open)))}</td><td class="n">${esc(inr(sum(open, 'loan')))}</td><td></td>
-      <td class="n">${esc(inr(sum(open, 'monthlyInt')))}</td><td class="n money">${esc(inr(pendAll))}</td>` +
+      <td class="n">${esc(inr(sum(open, 'monthlyInt')))}</td><td class="n"><span class="money">${esc(inr(pendAll))}</span><div class="s">pending now</div><div class="s"><b>${esc(inr(nextAll))}</b> due on next dates</div></td>` +
       (own ? `<td class="n">${esc(inr(sum(open, 'commission')))}</td><td class="n">${esc(inr(sum(open, 'ownFund')))}</td>` : '<td></td>') + '<td></td></tr>' : '';
   } else if (k === 'acquired') {
     t.tHead.innerHTML = '<tr><th>Added</th><th>Name</th><th>Items</th><th>Gold</th><th class="n">Loan</th><th class="n">Sale rate</th><th>Finance</th><th>Photos</th><th>Notes</th></tr>';
@@ -1002,11 +1007,12 @@ $('#lb').addEventListener('click', () => { $('#lb').hidden = true; });
 function intBox(k, r){ const ps = intPays(r).map((p, i) => ({...p, i})).sort((a, b) => (b.date || '').localeCompare(a.date || '')), n = intMonths(r);
   return `<div class="rcv" id="intBox" style="margin-top:18px"><h3>Interest received</h3>
     <div class="sumrow" style="margin-top:0"><div><b>${esc(inr(intTotal(r)))}</b><span>Total interest · ${n} month${n === 1 ? '' : 's'}</span></div>
-      <div><b>${esc(inr(intRecv(r)))}</b><span>Received</span></div><div><b class="money">${esc(inr(intPend(r)))}</b><span>Pending</span></div></div>
+      <div><b>${esc(inr(intRecv(r)))}</b><span>Received</span></div><div><b class="money">${esc(inr(intPend(r)))}</b><span>Pending now</span></div>
+      ${r.status !== 'Closed' && nextInt(r) ? `<div><b class="money">${esc(inr(intNextAmt(r)))}</b><span>To pay on ${esc(fmtD(nextInt(r)))}</span></div>` : ''}</div>
     ${+r.monthlyInt ? '' : '<p class="msg">Fill in Monthly interest and save, so the total can be worked out.</p>'}
     <form id="intForm" class="rcv-g" data-kind="${k}" data-id="${esc(r.id)}" autocomplete="off">
       <label class="lbl">Date received<input name="date" type="date" value="${today()}" required></label>
-      <label class="lbl">Amount received (₹)<input name="amt" type="number" min="1" step="0.01" inputmode="decimal" required value="${esc(intPend(r) || r.monthlyInt || '')}"></label>
+      <label class="lbl">Amount received (₹)<input name="amt" type="number" min="1" step="0.01" inputmode="decimal" required value="${esc(intPend(r) || intNextAmt(r) || r.monthlyInt || '')}"></label>
       <label class="lbl">Note<input name="note" placeholder="Cash, UPI ref…"></label></form>
     <button class="btn gold" type="submit" form="intForm" id="intSave">Save interest received</button>
     ${ps.length ? `<table class="stack" style="margin-top:12px"><thead><tr><th>Date</th><th class="n">Amount</th><th>Note</th><th></th></tr></thead><tbody>${ps.map(p => `<tr>
