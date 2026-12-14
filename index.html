@@ -68,7 +68,7 @@ main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 60px}
 .status{margin:0;padding:10px max(4vw,16px);background:var(--soft);color:var(--mut);font-size:14px;text-align:center}
 .preview{background:#fff4d6;color:#6b4b00}
 /* register */
-.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.filters #q{grid-column:span 2}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.filters #q{grid-column:span 2}.lfil{margin-bottom:6px}.lfil .lq{grid-column:span 2}
 .count{color:var(--mut);font-size:14px;margin:10px 0}
 table{width:100%;border-collapse:collapse}
 th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
@@ -126,7 +126,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 @media(max-width:700px){
  .st-f{grid-template-columns:1fr 1fr}.rcv-g{grid-template-columns:1fr 1fr}.rcv-g label:last-child{grid-column:1/-1}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}
- .filters{grid-template-columns:1fr 1fr}.filters #q{grid-column:1/-1}
+ .filters{grid-template-columns:1fr 1fr}.filters #q{grid-column:1/-1}.lfil .lq{grid-column:1/-1}
  .grid{grid-template-columns:1fr}
  table{font-size:15px}.stack thead{display:none}
  .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -231,13 +231,13 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
 <div id="app" hidden>
   <header class="top">
     <div class="bar"><div class="seal">₹</div><div class="brand"><h1>S.M AGENCIES</h1><div class="tagline">GOLD · LOANS · TRUST</div></div>
-      <div class="acts"><button class="ghost instBtn" hidden>Install app</button><button id="refresh" class="ghost">Refresh</button><button id="lockBtn" class="ghost">Lock</button></div></div>
+      <div class="acts"><button class="ghost instBtn" hidden>Install app</button><button id="refresh" class="ghost">Refresh</button><button id="pinChg" class="ghost">PIN</button><button id="lockBtn" class="ghost">Lock</button></div></div>
     <p class="gold-line" id="goldLine" hidden></p>
     <p class="sub" id="monthLabel"></p>
     <div class="stats" id="stats"></div>
     <nav class="tabs" id="tabs">
-      <button data-v="register" class="on">Register</button><button data-v="add">Client Pledge</button>
-      <button data-v="clients">Clients</button><button data-v="firms">Finance Payouts</button><button data-v="repledge">S.M Repledge</button><button data-v="clientbill">S.M Client Bill</button><button data-v="acquired">S.M Gold Acquired</button><button data-v="leads">Leads</button><button data-v="reports">Reports</button>
+      <button data-v="add">Client Pledge</button>
+      <button data-v="clients">Clients</button><button data-v="firms">Finance Payouts</button><button data-v="repledge">S.M Fund</button><button data-v="clientbill">S.M Client Bill</button><button data-v="acquired">S.M Gold Acquired</button><button data-v="leads">Leads</button><button data-v="expenses">Office Expenses</button><button data-v="reports">Reports</button><button data-v="register" class="on">Register</button>
     </nav>
   </header>
   <p id="status" class="status" hidden></p>
@@ -344,6 +344,7 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
     <section id="v-clientbill" class="view lview" data-kind="clientbill"></section>
     <section id="v-acquired" class="view lview" data-kind="acquired"></section>
     <section id="v-leads" class="view lview" data-kind="leads"></section>
+    <section id="v-expenses" class="view lview" data-kind="expenses"></section>
 
     <section id="v-reports" class="view">
       <div class="rhead"><h2 id="rTitle">Reports</h2><select id="rYear" aria-label="Year"></select></div>
@@ -396,7 +397,8 @@ const mem = {};
 const mock = {
   _all(){ try { return JSON.parse(localStorage.getItem('gpr_mock') || '[]'); } catch(e){ return []; } },
   _put(a){ try { localStorage.setItem('gpr_mock', JSON.stringify(a)); } catch(e){} },
-  apiCheck(p){ if (p !== '1234') throw new Error('Wrong PIN (preview PIN is 1234)'); return true; },
+  apiCheck(p){ if (p !== (localStorage.getItem('gpr_mock_pin') || '1234')) throw new Error('Wrong PIN (preview PIN is 1234)'); return true; },
+  apiChangePin(p, n){ this.apiCheck(p); if (!/^\d{4,8}$/.test(String(n || ''))) throw new Error('The new PIN must be 4 to 8 digits'); localStorage.setItem('gpr_mock_pin', String(n)); return true; },
   apiList(p){ this.apiCheck(p); return this._all(); },
   apiSave(p, r){ this.apiCheck(p); const a = this._all(); const now = Date.now(); const id = r.id || 'm' + now;
     const i = a.findIndex(x => x.id === id); const rec = {...r, id, created: i >= 0 ? a[i].created : now, updated: now};
@@ -420,7 +422,12 @@ const mock = {
   apiItems(p, k){ this.apiCheck(p); return this._items(k); },
   apiSaveItem(p, k, r){ this.apiCheck(p); const nk = LISTS_UI[k].nameKey; if (!String(r[nk] || '').trim()) throw new Error('Name is required');
     const a = this._items(k), now = Date.now(), id = r.id || 'i' + now, i = a.findIndex(x => x.id === id), rec = {...r, id, created: i >= 0 ? a[i].created : now, updated: now};
-    if (i >= 0) a[i] = rec; else a.push(rec); localStorage.setItem('gpr_mock_' + k, JSON.stringify(a)); return rec; },
+    if (i >= 0) a[i] = rec; else a.push(rec); localStorage.setItem('gpr_mock_' + k, JSON.stringify(a));
+    if (k === 'clientbill') { const fa = this._items('repledge'), fo = fa.find(x => x.billId === id);
+      if (fo || i < 0) { const f = {...(fo || {status: 'Active', id: 'f' + now, created: now}), billId: id, updated: now};
+        ['date', 'client', 'contact', 'address', 'landmark', 'items', 'k22', 'k18', 'goldRate', 'loan', 'roi', 'monthlyInt', 'status', 'closedDate', 'notes', 'jewelPhotos', 'billPhotos'].forEach(x => f[x] = rec[x]);
+        if (fo) fa[fa.indexOf(fo)] = f; else fa.push(f); localStorage.setItem('gpr_mock_repledge', JSON.stringify(fa)); return {...rec, fund: f}; } }
+    return rec; },
   apiDeleteItem(p, k, id){ this.apiCheck(p); localStorage.setItem('gpr_mock_' + k, JSON.stringify(this._items(k).filter(x => x.id !== id))); return true; },
   apiStatementPdf(){ throw new Error('The PDF is made by the live app'); },
   apiGoldRate(p){ this.apiCheck(p); return {...(this._m || {k24: 13118, k22: 12025, k18: 9835, change22: 15, date: today(), src: 'Chennai market rate', sample: true}), ...(this._s || {sg: 170, schange: 2})}; },
@@ -438,7 +445,7 @@ const call = (fn, ...args) => new Promise((res, rej) => {
 });
 
 /* ---- state ---- */
-let items = {repledge: [], clientbill: [], acquired: [], leads: []}, payments = [], gold = null, pin = '', rows = [], view = 'register', editId = null, photos = [], newUploads = [], uploading = 0, delArm = null;
+let items = {repledge: [], clientbill: [], acquired: [], leads: [], expenses: []}, payments = [], gold = null, pin = '', rows = [], view = 'register', editId = null, photos = [], newUploads = [], uploading = 0, delArm = null;
 const photoCache = new Map();
 const store = { get(){ try { return localStorage.getItem('gpr_pin') || ''; } catch(e){ return ''; } },
   set(v){ try { v ? localStorage.setItem('gpr_pin', v) : localStorage.removeItem('gpr_pin'); } catch(e){} } };
@@ -458,7 +465,7 @@ function showGold(){
   const ch = gold.change22 ? `<span class="chg">${gold.change22 > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.change22)))}</span>` : '';
   el.innerHTML = `<span>Gold rate today${esc(old)}</span><span>22K <b>${esc(inr(rateFor(22)))}/g</b>${ch}</span><span>24K <b>${esc(inr(rateFor(24)))}/g</b></span>` +
     `<span>18K ${esc(inr(rateFor(18)))}/g</span>` +
-    (gold.sg ? `<span>Silver <b>${esc(inr(gold.sg))}/g</b>${gold.schange ? `<span class="chg">${gold.schange > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.schange)))}</span>` : ''} · ${esc(inr(gold.sg * 1000))}/kg</span>` : '') +
+    (gold.sg ? `<span>Silver <b>${esc(inr(gold.sg))}/g</b>${gold.schange ? `<span class="chg">${gold.schange > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.schange)))}</span>` : ''}</span>` : '') +
     `<button type="button" class="ghost sm" id="setRate">Set rate</button>` +
     `<span class="src">${esc(gold.src || '')}${gold.sample ? ' · sample in preview' : ''}</span>`;
 }
@@ -501,6 +508,19 @@ $('#pinForm').addEventListener('submit', async e => {
   $('#pinBtn').disabled = false;
 });
 $('#lockBtn').addEventListener('click', () => lockApp(''));
+$('#pinChg').addEventListener('click', () => {
+  sheet.innerHTML = `<div class="sh-h"><h2>Change PIN</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <form id="pinChgForm" class="grid" autocomplete="off"><label>New PIN (4 to 8 digits)<input name="a" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required></label>
+      <label>New PIN again<input name="b" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required></label></form>
+    <div class="formacts" style="margin-top:14px"><button class="btn gold" type="submit" form="pinChgForm" id="pinChgSave">Change PIN</button></div>
+    <p class="msg">Use the new PIN on every phone the next time it asks.</p><p class="msg err" id="pinChgErr"></p>`;
+  ov.hidden = false; setTimeout(() => sheet.querySelector('input').focus(), 50); });
+document.addEventListener('submit', async e => { if (e.target.id !== 'pinChgForm') return; e.preventDefault();
+  const f = e.target, a = f.elements.a.value.trim(), b = $('#pinChgSave');
+  if (a !== f.elements.b.value.trim()) { $('#pinChgErr').textContent = 'The two PINs do not match'; return; }
+  b.disabled = true; b.textContent = 'Saving…';
+  try { await call('apiChangePin', pin, a); pin = a; store.set(a); closeOv(); toast('PIN changed'); }
+  catch(err){ $('#pinChgErr').textContent = errText(err); b.disabled = false; b.textContent = 'Change PIN'; } });
 $('#refresh').addEventListener('click', () => load());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pin && view !== 'add') load(true); });
 setInterval(() => { if (!document.hidden && pin && view !== 'add') load(true); }, 60000);
@@ -871,15 +891,22 @@ ov.addEventListener('click', async e => {
 
 /* ---- S.M Repledge, S.M Client Bill, S.M GOLD ACQUIRED and Leads lists ---- */
 const LOAN_TYPES = ['Gold', 'LAP', 'Plot', 'PL'];
+const LEAD_STATUS = ['Active', 'Followup', 'Not interested', 'Closed'];
+const statusPill = v => `<span class="pill${v === 'Active' || !v ? ' paid' : v === 'Followup' ? ' soon' : v === 'Not interested' ? ' over' : ''}">${esc(v || 'Active')}</span>`;
 const PLEDGE_HEAD = [['client', 'Client name *', 'text', {req: 1}], ['date', 'Date *', 'date', {req: 1}], ['contact', 'Contact', 'tel'], ['landmark', 'Landmark', 'text'],
   ['address', 'Address', 'area', {full: 1}], ['items', 'Items', 'text'], ['k22', '22 karat (g) *', 'num3', {req: 1}], ['k18', '18 karat (g) *', 'num3', {req: 1}],
   ['goldRate', 'Pledge rate per gram (₹)', 'num'], ['loan', 'Loan amount (₹)', 'num']];
+/* S.M Fund: the pledge name and finance name are required; the loan is the finance's loan */
+const FUND_HEAD = PLEDGE_HEAD.flatMap(f => f[0] === 'client' ? [f, ['pledgeName', 'Pledge name *', 'text', {req: 1}]]
+  : f[0] === 'loan' ? [['loan', 'Finance loan amount (₹)', 'num'], ['finance', 'Finance name *', 'text', {req: 1, list: 'dlFirms'}]] : [f]);
+const EXP_CATS = ['Poster', 'Rent', 'EB', 'Labour', 'Food'];
+const STATUS = {opts: ['Active', 'Closed']};
 const LISTS_UI = {
-  repledge: {title: 'S.M Repledge', one: 'repledge client', nameKey: 'client', interest: 1, fields: [...PLEDGE_HEAD,
+  repledge: {title: 'S.M Fund', one: 'S.M Fund case', nameKey: 'client', interest: 1, filter: ['status', STATUS.opts], fields: [...FUND_HEAD,
     ['commission', 'Commission (₹)', 'num'], ['roi', 'ROI (% per month)', 'num'], ['monthlyInt', 'Monthly interest (₹)', 'num'],
     ['ownFund', 'Own fund (₹)', 'num'], ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}],
     ['jewelPhotos', 'Jewel photo', 'photos'], ['billPhotos', 'Bill photo', 'photos']]},
-  clientbill: {title: 'S.M Client Bill', one: 'client bill', nameKey: 'client', interest: 1, bill: 1, fields: [...PLEDGE_HEAD,
+  clientbill: {title: 'S.M Client Bill', one: 'client bill', nameKey: 'client', interest: 1, noRecv: 1, bill: 1, filter: ['status', STATUS.opts], fields: [...PLEDGE_HEAD,
     ['roi', 'ROI (% per month)', 'num'], ['monthlyInt', 'Monthly interest (₹)', 'num'],
     ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['notes', 'Notes', 'area', {full: 1}],
     ['jewelPhotos', 'Jewel photo', 'photos'], ['billPhotos', 'Bill', 'photos']]},
@@ -887,12 +914,15 @@ const LISTS_UI = {
     ['name', 'Name *', 'text', {req: 1}], ['items', 'Items', 'text'], ['k22', '22 karat (g)', 'num3'], ['k18', '18 karat (g)', 'num3'],
     ['loan', 'Loan amount (₹)', 'num'], ['saleRate', 'Sale rate per gram (₹)', 'num'], ['finance', 'Finance name', 'text', {list: 'dlFirms'}],
     ['notes', 'Notes', 'area', {full: 1}], ['photos', 'Jewel & bill copy', 'photos']]},
-  leads: {title: 'Leads', one: 'lead', nameKey: 'clientId', fields: [
+  leads: {title: 'Leads', one: 'lead', nameKey: 'clientId', filter: ['status', LEAD_STATUS], fields: [
     ['clientId', 'Client ID *', 'text', {req: 1}], ['contact', 'Contact', 'tel'], ['loanType', 'Loan type', 'select', {opts: LOAN_TYPES}],
-    ['status', 'Status', 'select', {opts: ['Active', 'Closed']}], ['goldRate', 'Pledge rate per gram (₹)', 'num'],
-    ['notes', 'Notes', 'area', {full: 1}], ['billPhotos', 'Bill copy', 'photos']]}
+    ['status', 'Status', 'select', {opts: LEAD_STATUS}], ['goldRate', 'Pledge rate per gram (₹)', 'num'],
+    ['notes', 'Notes', 'area', {full: 1}], ['billPhotos', 'Bill copy', 'photos']]},
+  expenses: {title: 'Office Expenses', one: 'expense', nameKey: 'category', filter: ['category', EXP_CATS], month: 1, fields: [
+    ['date', 'Date *', 'date', {req: 1}], ['category', 'Expense *', 'select', {opts: EXP_CATS}], ['amount', 'Amount (₹) *', 'num', {req: 1}],
+    ['paidTo', 'Paid to', 'text'], ['notes', 'Notes', 'area', {full: 1}], ['billPhotos', 'Bill photo', 'photos']]}
 };
-const putItem = (k, s) => { const a = items[k], i = a.findIndex(x => x.id === s.id); if (i >= 0) a[i] = s; else a.push(s); };
+const putItem = (k, s) => { delete s.fund; const a = items[k], i = a.findIndex(x => x.id === s.id); if (i >= 0) a[i] = s; else a.push(s); };
 /* interest falls due every month on the pledge date's day (month end if that day is missing) */
 function nextInt(r, from){ from = from || today(); const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date || ''); if (!m || r.status === 'Closed') return '';
   let y = +from.slice(0, 4), mo = +from.slice(5, 7);
@@ -923,20 +953,22 @@ function repWa(r){ const n = waNum(r.contact), d = nextInt(r); if (!n) return ''
     (r.loan ? ` for the gold loan of ${inr(r.loan)}` : '') + (d ? ` is due on ${fmtD(d)}.` : ' is due.') + ' Thank you.';
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); }
 function remindBar(){ const due = items.repledge.filter(r => intInfo(r).cls), el = $('#remind');
-  const tabB = document.querySelector('#tabs [data-v="repledge"]'); tabB.textContent = 'S.M Repledge' + (due.length ? ' (' + due.length + ')' : '');
+  const tabB = document.querySelector('#tabs [data-v="repledge"]'); tabB.textContent = 'S.M Fund' + (due.length ? ' (' + due.length + ')' : '');
   if (!due.length) { el.hidden = true; return; }
   const t = due.filter(r => intInfo(r).cls === 'over'), tm = due.filter(r => intInfo(r).cls === 'soon');
   const who = r => esc(r.client) + (intNextAmt(r) ? ' ' + esc(inr(intNextAmt(r))) : '');
   el.innerHTML = [t.length ? 'Interest due today: ' + t.map(who).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(who).join(', ') : '']
-    .filter(Boolean).join(' · ') + ' · <u>Open S.M Repledge</u>';
+    .filter(Boolean).join(' · ') + ' · <u>Open S.M Fund</u>';
   el.hidden = false; }
 $('#remind').addEventListener('click', () => go('repledge'));
 
 document.querySelectorAll('.lview').forEach(sec => { const k = sec.dataset.kind, L = LISTS_UI[k];
   sec.innerHTML = `<div class="rhead"><h2>${esc(L.title)}</h2><button class="btn gold" type="button" data-add="${k}">+ Add ${esc(L.one)}</button></div>
-    <input type="search" class="lq" placeholder="Search" aria-label="Search ${esc(L.title)}"><p class="count lcount"></p>
+    <div class="filters lfil"><input type="search" class="lq" placeholder="Search" aria-label="Search ${esc(L.title)}">
+      ${L.filter ? `<select class="lf" aria-label="Filter"><option value="">All</option>${L.filter[1].map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}
+      ${L.month ? '<input type="month" class="lm" aria-label="Month">' : ''}</div><p class="count lcount"></p>
     <table class="stack ltab"><thead></thead><tbody></tbody><tfoot></tfoot></table>`;
-  sec.querySelector('.lq').addEventListener('input', () => renderList(k));
+  sec.querySelectorAll('.lq,.lf,.lm').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => renderList(k)));
   sec.querySelector('[data-add]').addEventListener('click', () => openItem(k, ''));
   sec.querySelector('tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openItem(k, tr.dataset.id); });
 });
@@ -944,8 +976,10 @@ function renderList(k){
   const sec = $('#v-' + k), L = LISTS_UI[k], q = sec.querySelector('.lq').value.trim().toLowerCase();
   const all = items[k].slice().sort(L.interest
     ? (a, b) => (a.status === 'Closed') - (b.status === 'Closed') || (intInfo(a).d || '9').localeCompare(intInfo(b).d || '9') || (a.client || '').localeCompare(b.client || '')
+    : k === 'expenses' ? (a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0)
     : (a, b) => (b.created || 0) - (a.created || 0));
-  const list = all.filter(r => !q || Object.values(r).join(' ').toLowerCase().includes(q));
+  const fv = sec.querySelector('.lf') ? sec.querySelector('.lf').value : '', mv = sec.querySelector('.lm') ? sec.querySelector('.lm').value : '';
+  const list = all.filter(r => (!q || Object.values(r).join(' ').toLowerCase().includes(q)) && (!fv || (r[L.filter[0]] || L.filter[1][0]) === fv) && (!mv || (r.date || '').startsWith(mv)));
   sec.querySelector('.lcount').textContent = list.length + ' of ' + all.length;
   const nPics = (r, ...ks) => { const n = ks.reduce((t, x) => t + arr(r[x]).length, 0); return n ? n + ' photo' + (n > 1 ? 's' : '') : ''; };
   const gold = r => [r.items, goldTxt(r), k === 'repledge' ? nPics(r, 'jewelPhotos', 'billPhotos') : ''].filter(Boolean).join(' · ');
@@ -953,20 +987,20 @@ function renderList(k){
   const t = sec.querySelector('table');
   sec.querySelectorAll('td[data-l]').forEach(c => delete c.dataset.l);
   if (L.interest) {
-    const own = k === 'repledge';
-    t.tHead.innerHTML = '<tr><th>Next interest</th><th>Client</th><th>Gold</th><th class="n">Loan</th><th class="n">ROI</th><th class="n">Monthly interest</th><th class="n">Interest to collect</th>' +
+    const own = k === 'repledge', rv = !L.noRecv;
+    t.tHead.innerHTML = '<tr><th>Next interest</th><th>Client</th><th>Gold</th><th class="n">' + (own ? 'Finance loan' : 'Loan') + '</th><th class="n">ROI</th><th class="n">Monthly interest</th>' + (rv ? '<th class="n">Interest to collect</th>' : '') +
       (own ? '<th class="n">Commission</th><th class="n">Own fund</th>' : '<th>Photos</th>') + '<th>Date</th></tr>';
     t.tBodies[0].innerHTML = list.map(r => { const ii = intInfo(r), pend = intPend(r); return `<tr data-id="${esc(r.id)}">
       <td>${r.status === 'Closed' ? '<span class="pill">Closed</span>' : `<span class="nw">${esc(fmtD(ii.d))}</span>${ii.cls ? `<br><span class="pill ${ii.cls}">${ii.label}</span>` : ''}`}</td>
-      <td><div class="c">${esc(r.client)}</div><div class="s">${esc([r.contact, r.landmark].filter(Boolean).join(' · '))}</div></td>
+      <td><div class="c">${esc(r.client)}</div>${own && (r.pledgeName || r.finance) ? `<div class="s">${esc([r.pledgeName ? 'Pledge: ' + r.pledgeName : '', r.finance].filter(Boolean).join(' · '))}</div>` : ''}<div class="s">${esc([r.contact, r.landmark].filter(Boolean).join(' · '))}</div></td>
       <td>${esc(gold(r))}</td><td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td><td class="n">${r.roi ? esc(r.roi) + '%' : ''}</td>
       <td class="n">${r.monthlyInt ? esc(inr(r.monthlyInt)) : ''}</td>
-      <td class="n">${pend ? `<span class="money">${esc(inr(pend))}</span><div class="s">pending now</div>` : intTotal(r) ? '<span class="pill paid">Paid up</span>' : ''}${r.status !== 'Closed' && intNextAmt(r) ? `<div class="s"><b>${esc(inr(intNextAmt(r)))}</b> due ${esc(fmtD(ii.d))}</div>` : ''}${intRecv(r) ? `<div class="s">received ${esc(inr(intRecv(r)))}</div>` : ''}</td>
+      ${rv ? `<td class="n">${pend ? `<span class="money">${esc(inr(pend))}</span><div class="s">pending now</div>` : intTotal(r) ? '<span class="pill paid">Paid up</span>' : ''}${r.status !== 'Closed' && intNextAmt(r) ? `<div class="s"><b>${esc(inr(intNextAmt(r)))}</b> due ${esc(fmtD(ii.d))}</div>` : ''}${intRecv(r) ? `<div class="s">received ${esc(inr(intRecv(r)))}</div>` : ''}</td>` : ''}
       ${own ? `<td class="n">${r.commission ? esc(inr(r.commission)) : ''}</td><td class="n">${r.ownFund ? esc(inr(r.ownFund)) : ''}</td>` : `<td>${esc(nPics(r, 'jewelPhotos', 'billPhotos'))}</td>`}
       <td class="nw">${esc(fmtD(r.date))}</td></tr>`; }).join('');
     const open = list.filter(r => r.status !== 'Closed'), pendAll = open.reduce((x, r) => x + intPend(r), 0), nextAll = open.reduce((x, r) => x + intNextAmt(r), 0);
     t.tFoot.innerHTML = list.length ? `<tr><td>Total (active)</td><td></td><td class="nw">${esc(gm(sumGold(open)))}</td><td class="n">${esc(inr(sum(open, 'loan')))}</td><td></td>
-      <td class="n">${esc(inr(sum(open, 'monthlyInt')))}</td><td class="n"><span class="money">${esc(inr(pendAll))}</span><div class="s">pending now</div><div class="s"><b>${esc(inr(nextAll))}</b> due on next dates</div></td>` +
+      <td class="n">${esc(inr(sum(open, 'monthlyInt')))}</td>${rv ? `<td class="n"><span class="money">${esc(inr(pendAll))}</span><div class="s">pending now</div><div class="s"><b>${esc(inr(nextAll))}</b> due on next dates</div></td>` : ''}` +
       (own ? `<td class="n">${esc(inr(sum(open, 'commission')))}</td><td class="n">${esc(inr(sum(open, 'ownFund')))}</td>` : '<td></td>') + '<td></td></tr>' : '';
   } else if (k === 'acquired') {
     t.tHead.innerHTML = '<tr><th>Added</th><th>Name</th><th>Items</th><th>Gold</th><th class="n">Loan</th><th class="n">Sale rate</th><th>Finance</th><th>Photos</th><th>Notes</th></tr>';
@@ -974,11 +1008,17 @@ function renderList(k){
       <td class="c">${esc(r.name)}</td><td>${esc(r.items)}</td><td>${esc(goldTxt(r))}</td><td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td>
       <td class="n">${r.saleRate ? esc(inr(r.saleRate)) + '/g' : ''}</td><td>${esc(r.finance)}</td><td>${esc(nPics(r, 'photos'))}</td><td>${esc(r.notes)}</td></tr>`).join('');
     t.tFoot.innerHTML = list.length ? `<tr><td>Total</td><td></td><td></td><td class="nw">${esc(gm(sumGold(list)))}</td><td class="n">${esc(inr(sum(list, 'loan')))}</td><td></td><td></td><td></td><td></td></tr>` : '';
+  } else if (k === 'expenses') {
+    t.tHead.innerHTML = '<tr><th>Date</th><th>Expense</th><th class="n">Amount</th><th>Paid to</th><th>Notes</th><th>Bill</th></tr>';
+    t.tBodies[0].innerHTML = list.map(r => `<tr data-id="${esc(r.id)}"><td class="nw">${esc(fmtD(r.date))}</td><td><span class="pill">${esc(r.category)}</span></td>
+      <td class="n money">${esc(inr(r.amount))}</td><td>${esc(r.paidTo)}</td><td>${esc(r.notes)}</td><td>${esc(nPics(r, 'billPhotos'))}</td></tr>`).join('');
+    const byCat = EXP_CATS.map(c => [c, list.filter(r => r.category === c).reduce((x, r) => x + (+r.amount || 0), 0)]).filter(x => x[1]);
+    t.tFoot.innerHTML = list.length ? `<tr><td>Total</td><td>${byCat.map(([c, v]) => `<div class="s">${esc(c)} ${esc(inr(v))}</div>`).join('')}</td><td class="n"><span class="money">${esc(inr(sum(list, 'amount')))}</span></td><td></td><td></td><td></td></tr>` : '';
   } else {
     t.tHead.innerHTML = '<tr><th>Client ID</th><th>Contact</th><th>Loan type</th><th class="n">Pledge rate</th><th>Status</th><th>Bill copy</th><th>Added</th></tr>';
     t.tBodies[0].innerHTML = list.map(r => `<tr data-id="${esc(r.id)}"><td class="c">${esc(r.clientId)}</td><td class="nw">${esc(r.contact)}</td>
       <td>${r.loanType ? `<span class="pill">${esc(r.loanType)}</span>` : ''}</td><td class="n">${r.goldRate ? esc(inr(r.goldRate)) + '/g' : ''}</td>
-      <td>${r.status === 'Closed' ? '<span class="pill">Closed</span>' : '<span class="pill paid">Active</span>'}</td><td>${esc(nPics(r, 'billPhotos'))}</td><td class="nw">${esc(added(r))}</td></tr>`).join('');
+      <td>${statusPill(r.status)}</td><td>${esc(nPics(r, 'billPhotos'))}</td><td class="nw">${esc(added(r))}</td></tr>`).join('');
     t.tFoot.innerHTML = '';
   }
   if (!list.length) t.tBodies[0].innerHTML = `<tr><td colspan="10" class="empty">${all.length ? 'Nothing matches the search.' : 'Nothing added yet. Tap "+ Add ' + esc(L.one) + '".'}</td></tr>`;
@@ -1007,7 +1047,7 @@ function openItem(k, id){
     ${id ? `<button class="btn danger" type="button" data-idel="${esc(id)}">Delete</button>` : ''}${wa ? `<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ''}
     ${L.bill && id ? `<button class="btn wa" type="button" data-bill="${esc(id)}">Share bill PDF on WhatsApp</button>` : ''}</div>
     <p class="msg err" id="itemErr"></p>
-    ${L.interest ? (id ? intBox(k, r) : '<p class="msg">Save first, then record the interest the client pays here.</p>') : ''}`;
+    ${L.interest && !L.noRecv ? (id ? intBox(k, r) : '<p class="msg">Save first, then record the interest the client pays here.</p>') : ''}`;
   Object.keys(ipics).forEach(drawPics);
   const f = $('#itemForm');
   if (L.interest) { const auto = () => { if (f.monthlyInt.dataset.auto === '1') { const v = Math.round((+f.loan.value || 0) * (+f.roi.value || 0)) / 100; f.monthlyInt.value = v || ''; } };
@@ -1025,8 +1065,8 @@ document.addEventListener('submit', async e => {
     const v = f.elements[key].value.trim(); rec[key] = type.startsWith('num') ? (+v || 0) : v; });
   if (LISTS_UI[k].interest) rec.closedDate = rec.status === 'Closed' ? (old.status === 'Closed' && old.closedDate ? old.closedDate : today()) : '';
   const b = $('#itemSave'); b.disabled = true; b.textContent = 'Saving…';
-  try { const saved = await call('apiSaveItem', pin, k, rec); putItem(k, saved);
-    closeOv(); toast(rec.id ? 'Saved' : 'Added'); renderList(k); remindBar(); }
+  try { const saved = await call('apiSaveItem', pin, k, rec), fund = saved.fund; putItem(k, saved); if (fund) putItem('repledge', fund);
+    closeOv(); toast((rec.id ? 'Saved' : 'Added') + (fund ? ' · copied to S.M Fund' : '')); renderList(k); remindBar(); }
   catch(err){ $('#itemErr').textContent = errText(err); fail(err); b.disabled = false; b.textContent = 'Save'; }
 });
 ov.addEventListener('click', async e => { const b = e.target.closest('[data-idel]'); if (!b) return;
@@ -1099,7 +1139,6 @@ async function billPdf(r){
       ${row('22 karat', +r.k22 ? gm(r.k22) : '')}${row('18 karat', +r.k18 ? gm(r.k18) : '')}${row('Total gold', goldOf(r) ? gm(goldOf(r)) : '')}
       ${row('Pledge rate per gram', r.goldRate ? inr(r.goldRate) : '')}${row('Loan amount', r.loan ? inr(r.loan) : '')}
       ${row('Rate of interest', r.roi ? r.roi + '% per month' : '')}${row('Monthly interest', r.monthlyInt ? inr(r.monthlyInt) : '')}
-      ${row('Next interest date', nextInt(r) ? fmtD(nextInt(r)) : '')}
       ${intRecv(r) ? row('Interest received', inr(intRecv(r))) + row('Interest pending', inr(intPend(r))) : ''}</table>
     ${pics.length ? `<div class="bpics">${pics.map(d => `<img src="${esc(d)}" alt="Jewel">`).join('')}</div>` : ''}
     <footer>${esc(BILL_NOTE)}</footer>`;
