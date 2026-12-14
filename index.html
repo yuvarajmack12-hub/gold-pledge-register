@@ -1175,6 +1175,18 @@ document.addEventListener('click', async e => {
 });
 if (!LIVE && !PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---- back gesture: closes an open sheet or photo first, then returns to the main page (Register); there it needs a second back within 2 s to leave the app ---- */
+const guard = () => { if (!(history.state && history.state.gpr)) history.pushState({gpr: 1}, ''); };
+let backTimer = 0;
+addEventListener('popstate', () => {
+  if (!$('#lb').hidden) { $('#lb').hidden = true; guard(); return; }
+  if (!ov.hidden) { closeOv(); guard(); return; }
+  if (view !== 'register') { go('register'); guard(); return; }   // from any other tab, back goes to the main page
+  if (backTimer) return;   // second back: let the app close
+  toast('Swipe back again to exit');
+  backTimer = setTimeout(() => { backTimer = 0; guard(); }, 2000); });
+guard();
+
 /* ---- start ---- */
 resetForm();
 const saved = store.get();
