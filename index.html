@@ -1136,7 +1136,7 @@ async function billPdf(r){
   el.innerHTML = `<header><div class="bn">S.M AGENCIES</div><div class="bt">GOLD PLEDGE BILL</div><div class="bp">7418894557-9080364997</div></header>
     <div class="bmeta"><span>Date of pledge: <b>${esc(fmtD(r.date))}</b></span><span>Bill date: <b>${esc(fmtD(today()))}</b></span></div>
     <table>${row('Client name', r.client)}${row('Contact', r.contact)}${row('Address', r.address)}${row('Landmark', r.landmark)}${row('Items', r.items)}
-      ${row('22 karat', +r.k22 ? gm(r.k22) : '')}${row('18 karat', +r.k18 ? gm(r.k18) : '')}${row('Total gold', goldOf(r) ? gm(goldOf(r)) : '')}
+      ${row('22 karat', +r.k22 ? gm(r.k22) : '')}${row('18 karat', +r.k18 ? gm(r.k18) : '')}${row('Total weight', goldOf(r) ? gm(goldOf(r)) : '')}
       ${row('Pledge rate per gram', r.goldRate ? inr(r.goldRate) : '')}${row('Loan amount', r.loan ? inr(r.loan) : '')}
       ${row('Rate of interest', r.roi ? r.roi + '% per month' : '')}${row('Monthly interest', r.monthlyInt ? inr(r.monthlyInt) : '')}
       ${intRecv(r) ? row('Interest received', inr(intRecv(r))) + row('Interest pending', inr(intPend(r))) : ''}</table>
