@@ -266,7 +266,7 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
           <label>Client name *<input name="client" list="dlClients" required></label>
           <label>Date of pledge *<input name="date" type="date" required></label>
           <label>Contact<input name="contact" type="tel" inputmode="tel"></label>
-          <label>Finance name *<input name="firm" list="dlFirms" required></label>
+          <label>Finance name *<select id="firmPick" required></select><input name="firm" placeholder="Type the finance name" aria-label="Other finance name" style="margin-top:8px" hidden></label>
           <label class="full">Client address<textarea name="address" rows="2"></textarea></label>
           <label>Items pledged<input name="items" placeholder="e.g. 2 bangles, 1 chain"></label>
           <label>22 karat (g) *<input name="k22" type="number" step="0.001" min="0" inputmode="decimal" required placeholder="0 if none"></label>
@@ -425,7 +425,7 @@ const mock = {
     if (i >= 0) a[i] = rec; else a.push(rec); localStorage.setItem('gpr_mock_' + k, JSON.stringify(a));
     if (k === 'clientbill') { const fa = this._items('repledge'), fo = fa.find(x => x.billId === id);
       if (fo || i < 0) { const f = {...(fo || {status: 'Active', id: 'f' + now, created: now}), billId: id, updated: now};
-        ['date', 'client', 'contact', 'address', 'landmark', 'items', 'k22', 'k18', 'goldRate', 'loan', 'roi', 'monthlyInt', 'status', 'closedDate', 'notes', 'jewelPhotos', 'billPhotos'].forEach(x => f[x] = rec[x]);
+        ['date', 'client', 'contact', 'altContact', 'address', 'landmark', 'items', 'k22', 'k18', 'goldRate', 'loan', 'roi', 'monthlyInt', 'status', 'closedDate', 'notes', 'jewelPhotos', 'billPhotos'].forEach(x => f[x] = rec[x]);
         if (fo) fa[fa.indexOf(fo)] = f; else fa.push(f); localStorage.setItem('gpr_mock_repledge', JSON.stringify(fa)); return {...rec, fund: f}; } }
     return rec; },
   apiDeleteItem(p, k, id){ this.apiCheck(p); localStorage.setItem('gpr_mock_' + k, JSON.stringify(this._items(k).filter(x => x.id !== id))); return true; },
@@ -461,13 +461,15 @@ const rateFor = k => { if (!gold || !gold.k22) return 0; k = Number(k) || 22;
 function showGold(){
   const el = $('#goldLine'); el.hidden = false;
   if (!gold || !gold.k22) { el.innerHTML = '<span>Gold rate not available right now</span><button type="button" class="ghost sm" id="setRate">Set rate</button>'; return; }
-  const old = gold.date !== today() ? ' (from ' + fmtD(gold.date) + ')' : '';
+  /* never show an older day's price as today's; before 11 am an unchanged price usually means the market has not set today's yet */
+  const isOld = gold.date !== today(), early = !isOld && !gold.manual && !gold.change22 && new Date().getHours() < 11;
+  const at = gold.at && !gold.manual ? ' · checked ' + new Date(gold.at).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit'}) : '';
   const ch = gold.change22 ? `<span class="chg">${gold.change22 > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.change22)))}</span>` : '';
-  el.innerHTML = `<span>Gold rate today${esc(old)}</span><span>22K <b>${esc(inr(rateFor(22)))}/g</b>${ch}</span><span>24K <b>${esc(inr(rateFor(24)))}/g</b></span>` +
+  el.innerHTML = `<span>${isOld ? 'Gold rate of ' + esc(fmtD(gold.date)) + ', today\'s is not out yet' : 'Gold rate today' + (early ? ' (same as yesterday so far)' : '')}</span><span>22K <b>${esc(inr(rateFor(22)))}/g</b>${ch}</span><span>24K <b>${esc(inr(rateFor(24)))}/g</b></span>` +
     `<span>18K ${esc(inr(rateFor(18)))}/g</span>` +
     (gold.sg ? `<span>Silver <b>${esc(inr(gold.sg))}/g</b>${gold.schange ? `<span class="chg">${gold.schange > 0 ? '▲' : '▼'} ${esc(inr(Math.abs(gold.schange)))}</span>` : ''}</span>` : '') +
     `<button type="button" class="ghost sm" id="setRate">Set rate</button>` +
-    `<span class="src">${esc(gold.src || '')}${gold.sample ? ' · sample in preview' : ''}</span>`;
+    `<span class="src">${esc((gold.src || '') + at)}${gold.sample ? ' · sample in preview' : ''}</span>`;
 }
 async function loadGold(){
   try { gold = await call('apiGoldRate', pin); } catch(e){ gold = null; }
@@ -579,7 +581,7 @@ function render(){
     ['Commission', inr(sum(mon, 'commission')), 'g'], ['Payout', inr(sum(mon, 'payout')), '']]
     .map(([l, v, c]) => `<div class="stat ${c}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
   $('#dlClients').innerHTML = uniq('client').map(v => `<option value="${esc(v)}">`).join('');
-  $('#dlFirms').innerHTML = uniq('firm').map(v => `<option value="${esc(v)}">`).join('');
+  $('#dlFirms').innerHTML = firmList().map(v => `<option value="${esc(v)}">`).join(''); syncFirm();
   opts($('#fFirm'), uniq('firm'), 'All finances');
   if (view === 'register') renderRegister(); else if (view === 'clients') renderClients(); else if (view === 'reports') renderReports(); else if (view === 'firms') renderFirms(); else if (LISTS_UI[view]) renderList(view);
 }
@@ -683,7 +685,18 @@ $('#thumbs').addEventListener('click', e => { const b = e.target.closest('[data-
 
 /* ---- form ---- */
 const form = $('#form');
-function resetForm(){ form.reset(); editId = null; photos = []; newUploads = []; form.date.value = today(); form.ratePer.value = 'month'; intPreview();
+/* finance list: the usual ones plus every finance already used; "Other" opens a box to type a new one */
+const FIRMS = ['Manappuram', 'Equitas', 'Muthoot'];
+function firmList(){ const used = uniq('firm'), low = used.map(v => v.toLowerCase());
+  return [...used, ...FIRMS.filter(v => !low.includes(v.toLowerCase()))].sort((a, b) => a.localeCompare(b)); }
+function syncFirm(){ const sel = $('#firmPick'), inp = form.firm, other = sel.value === '*', v = inp.value.trim(), list = firmList();
+  const typing = other && !list.includes(v);   // keep the box open while a new name is being typed
+  sel.innerHTML = '<option value="">Choose finance</option>' + list.map(x => `<option>${esc(x)}</option>`).join('') + '<option value="*">Other (type the name)</option>';
+  sel.value = typing || (v && !list.includes(v)) ? '*' : v;
+  inp.hidden = sel.value !== '*'; inp.required = !inp.hidden; }
+$('#firmPick').addEventListener('change', e => { const o = e.target.value === '*'; form.firm.value = o ? '' : e.target.value;
+  form.firm.hidden = !o; form.firm.required = o; if (o) form.firm.focus(); });
+function resetForm(){ form.reset(); form.firm.value = ''; $('#firmPick').value = ''; syncFirm(); editId = null; photos = []; newUploads = []; form.date.value = today(); form.ratePer.value = 'month'; intPreview();
   $('#formTitle').textContent = 'New entry'; $('#saveBtn').textContent = 'Save entry'; renderThumbs(); }
 form.client.addEventListener('change', () => { const n = form.client.value.trim().toLowerCase(); const last = sorted().find(r => (r.client || '').toLowerCase() === n);
   if (last) { if (!form.contact.value) form.contact.value = last.contact || ''; if (!form.address.value) form.address.value = last.address || ''; } });
@@ -708,7 +721,7 @@ function startEdit(id){ const r = rows.find(x => x.id === id); if (!r) return; c
   ['client', 'date', 'contact', 'address', 'firm', 'notes', 'items'].forEach(k => form[k].value = r[k] || '');
   ['weight', 'netWeight', 'goldRate', 'loan', 'rate', 'commission'].forEach(k => form[k].value = r[k] || '');
   ['k22', 'k18'].forEach(k => form[k].value = r[k] || r[k] === 0 ? r[k] : '');
-  form.ratePer.value = PER_LABEL[r.ratePer] ? r.ratePer : 'month'; intPreview();
+  syncFirm(); form.ratePer.value = PER_LABEL[r.ratePer] ? r.ratePer : 'month'; intPreview();
   photos = (r.photos || []).map(id => ({id, url: photoCache.get(id) || ''}));
   $('#formTitle').textContent = 'Edit entry'; $('#saveBtn').textContent = 'Save changes'; go('add'); renderThumbs(); }
 
@@ -893,13 +906,13 @@ ov.addEventListener('click', async e => {
 const LOAN_TYPES = ['Gold', 'LAP', 'Plot', 'PL'];
 const LEAD_STATUS = ['Active', 'Followup', 'Not interested', 'Closed'];
 const statusPill = v => `<span class="pill${v === 'Active' || !v ? ' paid' : v === 'Followup' ? ' soon' : v === 'Not interested' ? ' over' : ''}">${esc(v || 'Active')}</span>`;
-const PLEDGE_HEAD = [['client', 'Client name *', 'text', {req: 1}], ['date', 'Date *', 'date', {req: 1}], ['contact', 'Contact', 'tel'], ['landmark', 'Landmark', 'text'],
+const PLEDGE_HEAD = [['client', 'Client name *', 'text', {req: 1}], ['date', 'Date *', 'date', {req: 1}], ['contact', 'Contact', 'tel'], ['altContact', 'Alternate contact', 'tel'], ['landmark', 'Landmark', 'text'],
   ['address', 'Address', 'area', {full: 1}], ['items', 'Items', 'text'], ['k22', '22 karat (g) *', 'num3', {req: 1}], ['k18', '18 karat (g) *', 'num3', {req: 1}],
   ['goldRate', 'Pledge rate per gram (₹)', 'num'], ['loan', 'Loan amount (₹)', 'num']];
 /* S.M Fund: the pledge name and finance name are required; the loan is the finance's loan */
 const FUND_HEAD = PLEDGE_HEAD.flatMap(f => f[0] === 'client' ? [f, ['pledgeName', 'Pledge name *', 'text', {req: 1}]]
   : f[0] === 'loan' ? [['loan', 'Finance loan amount (₹)', 'num'], ['finance', 'Finance name *', 'text', {req: 1, list: 'dlFirms'}]] : [f]);
-const EXP_CATS = ['Poster', 'Rent', 'EB', 'Labour', 'Food'];
+const EXP_CATS = ['Poster', 'Rent', 'EB', 'Labour', 'Food', 'Petrol'];
 const STATUS = {opts: ['Active', 'Closed']};
 const LISTS_UI = {
   repledge: {title: 'S.M Fund', one: 'S.M Fund case', nameKey: 'client', interest: 1, filter: ['status', STATUS.opts], fields: [...FUND_HEAD,
@@ -992,7 +1005,7 @@ function renderList(k){
       (own ? '<th class="n">Commission</th><th class="n">Own fund</th>' : '<th>Photos</th>') + '<th>Date</th></tr>';
     t.tBodies[0].innerHTML = list.map(r => { const ii = intInfo(r), pend = intPend(r); return `<tr data-id="${esc(r.id)}">
       <td>${r.status === 'Closed' ? '<span class="pill">Closed</span>' : `<span class="nw">${esc(fmtD(ii.d))}</span>${ii.cls ? `<br><span class="pill ${ii.cls}">${ii.label}</span>` : ''}`}</td>
-      <td><div class="c">${esc(r.client)}</div>${own && (r.pledgeName || r.finance) ? `<div class="s">${esc([r.pledgeName ? 'Pledge: ' + r.pledgeName : '', r.finance].filter(Boolean).join(' · '))}</div>` : ''}<div class="s">${esc([r.contact, r.landmark].filter(Boolean).join(' · '))}</div></td>
+      <td><div class="c">${esc(r.client)}</div>${own && (r.pledgeName || r.finance) ? `<div class="s">${esc([r.pledgeName ? 'Pledge: ' + r.pledgeName : '', r.finance].filter(Boolean).join(' · '))}</div>` : ''}<div class="s">${esc([r.contact, r.altContact, r.landmark].filter(Boolean).join(' · '))}</div></td>
       <td>${esc(gold(r))}</td><td class="n">${r.loan ? esc(inr(r.loan)) : ''}</td><td class="n">${r.roi ? esc(r.roi) + '%' : ''}</td>
       <td class="n">${r.monthlyInt ? esc(inr(r.monthlyInt)) : ''}</td>
       ${rv ? `<td class="n">${pend ? `<span class="money">${esc(inr(pend))}</span><div class="s">pending now</div>` : intTotal(r) ? '<span class="pill paid">Paid up</span>' : ''}${r.status !== 'Closed' && intNextAmt(r) ? `<div class="s"><b>${esc(inr(intNextAmt(r)))}</b> due ${esc(fmtD(ii.d))}</div>` : ''}${intRecv(r) ? `<div class="s">received ${esc(inr(intRecv(r)))}</div>` : ''}</td>` : ''}
