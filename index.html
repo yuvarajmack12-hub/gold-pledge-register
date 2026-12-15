@@ -553,13 +553,13 @@ const payOf = r => +r.payout > 0 ? +r.payout : r.firm ? Math.round((+r.loan || 0
 const commBal = r => Math.max(0, Math.round((payOf(r) - paidOf(r)) * 100) / 100);
 const commState = r => !payOf(r) ? '' : paidOf(r) >= payOf(r) ? 'received' : paidOf(r) > 0 ? 'partial' : 'pending';
 const COMM_LABEL = {received: 'Paid', partial: 'Partly paid', pending: 'Pending'};
-function waLink(r){ let d = (r.contact || '').replace(/\D/g, '');
-  if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; if (d.length < 11) return '';
-  const it = Math.round(interest(r));
-  const msg = `Vanakkam ${r.client}, this is a reminder about your gold loan` + (r.loan ? ` of ${inr(r.loan)}` : '') + (r.firm ? ` with ${r.firm}` : '') +
-    ` pledged on ${fmtD(r.date)}.` + (r.due ? ` The due date is ${fmtD(r.due)}.` : '') + (it ? ` Interest till today is about ${inr(it)}.` : '') +
-    ' Please contact us to renew or release it. Thank you.';
-  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg); }
+/* the name as written in messages: numbers kept with the name (like a bill number) are left out */
+const msgName = v => String(v || '').replace(/\d+/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-\/,#]+|[\s\-\/,#]+$/g, '') || String(v || '').trim();
+/* WhatsApp reminder for a Client Pledge entry, in the owner's wording */
+function waLink(r){ const n = waNum(r.contact), d = pledgeNext(r); if (!n) return '';
+  const msg = `Vanakkam ${msgName(r.client)}, this is a reminder about your gold loan` + (r.loan ? ` of ${inr(r.loan)}` : '') + (r.firm ? ` with ${r.firm}` : '') +
+    ` pledged on ${fmtD(r.date)}.` + (d ? ` Your interest date is on ${fmtD(d)}.` : '') + ' Please contact us to renew or release it. Thank you - S.M AGENCIES';
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); }
 function dueInfo(r){ if (!r.due || !isOpen(r)) return {cls: '', label: ''};
   const days = Math.round((new Date(r.due) - new Date(today())) / 864e5);
   if (days < 0) return {cls: 'over', label: 'Overdue by ' + (-days) + ' day' + (days < -1 ? 's' : '')};
@@ -960,9 +960,9 @@ function intInfo(r){ const d = nextInt(r); if (!d) return {d: '', cls: '', label
   if (+r.monthlyInt && intRecv(r) >= monthsUpTo(r, d) * r.monthlyInt) return {d, cls: '', label: ''};   // already paid for that date
   return d === today() ? {d, cls: 'over', label: 'Interest due today'} : d === tomorrow() ? {d, cls: 'soon', label: 'Due tomorrow'} : {d, cls: '', label: ''}; }
 function waNum(c){ let d = (c || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d.length < 11 ? '' : d; }
-function repWa(r){ const n = waNum(r.contact), d = nextInt(r); if (!n) return '';
+function repWa(r){ const n = waNum(r.contact) || waNum(r.altContact), d = nextInt(r); if (!n) return '';
   const amt = intNextAmt(r) || +r.monthlyInt;
-  const msg = `Vanakkam ${r.client}, this is a reminder from S.M AGENCIES.` + (amt ? ` Your interest of ${inr(amt)}` : ' Your monthly interest') +
+  const msg = `Vanakkam ${msgName(r.client)}, this is a reminder from S.M AGENCIES.` + (amt ? ` Your interest of ${inr(amt)}` : ' Your monthly interest') +
     (r.loan ? ` for the gold loan of ${inr(r.loan)}` : '') + (d ? ` is due on ${fmtD(d)}.` : ' is due.') + ' Thank you.';
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg); }
 function remindBar(){ const due = items.repledge.filter(r => intInfo(r).cls), el = $('#remind');
@@ -970,10 +970,15 @@ function remindBar(){ const due = items.repledge.filter(r => intInfo(r).cls), el
   if (!due.length) { el.hidden = true; return; }
   const t = due.filter(r => intInfo(r).cls === 'over'), tm = due.filter(r => intInfo(r).cls === 'soon');
   const who = r => esc(r.client) + (intNextAmt(r) ? ' ' + esc(inr(intNextAmt(r))) : '');
-  el.innerHTML = [t.length ? 'Interest due today: ' + t.map(who).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(who).join(', ') : '']
+  el.innerHTML = 'S.M Fund: ' + [t.length ? 'Interest due today: ' + t.map(who).join(', ') : '', tm.length ? 'Interest due tomorrow: ' + tm.map(who).join(', ') : '']
     .filter(Boolean).join(' · ') + ' · <u>Open S.M Fund</u>';
   el.hidden = false; }
 $('#remind').addEventListener('click', () => go('repledge'));
+/* Client Pledge: next interest date, today included; every 1, 3 or 12 months from the pledge date ("Interest per") */
+function pledgeNext(r){ const step = r.ratePer === 'year' ? 12 : r.ratePer === 'quarter' ? 3 : 1, n = monthsUpTo(r, today());
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date || ''); if (!m) return '';
+  for (let i = Math.max(step, Math.floor(n / step) * step); ; i += step) { const t = +m[2] - 1 + i, y = +m[1] + Math.floor(t / 12), mo = t % 12 + 1;
+    const d = y + '-' + pad(mo) + '-' + pad(Math.min(+m[3], new Date(y, mo, 0).getDate())); if (d >= today()) return d; } }
 
 document.querySelectorAll('.lview').forEach(sec => { const k = sec.dataset.kind, L = LISTS_UI[k];
   sec.innerHTML = `<div class="rhead"><h2>${esc(L.title)}</h2><button class="btn gold" type="button" data-add="${k}">+ Add ${esc(L.one)}</button></div>
