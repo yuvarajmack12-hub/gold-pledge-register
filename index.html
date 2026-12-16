@@ -687,7 +687,8 @@ $('#thumbs').addEventListener('click', e => { const b = e.target.closest('[data-
 const form = $('#form');
 /* finance list: the usual ones plus every finance already used; "Other" opens a box to type a new one */
 const FIRMS = ['Manappuram', 'Equitas', 'Muthoot'];
-function firmList(){ const used = uniq('firm'), low = used.map(v => v.toLowerCase());
+function firmList(){ const used = uniq('firm'); items.repledge.forEach(r => { const v = (r.finance || '').trim(); if (v && !used.some(x => x.toLowerCase() === v.toLowerCase())) used.push(v); });
+  const low = used.map(v => v.toLowerCase());
   return [...used, ...FIRMS.filter(v => !low.includes(v.toLowerCase()))].sort((a, b) => a.localeCompare(b)); }
 function syncFirm(){ const sel = $('#firmPick'), inp = form.firm, other = sel.value === '*', v = inp.value.trim(), list = firmList();
   const typing = other && !list.includes(v);   // keep the box open while a new name is being typed
@@ -911,7 +912,7 @@ const PLEDGE_HEAD = [['client', 'Client name *', 'text', {req: 1}], ['date', 'Da
   ['goldRate', 'Pledge rate per gram (₹)', 'num'], ['loan', 'Loan amount (₹)', 'num']];
 /* S.M Fund: the pledge name and finance name are required; the loan is the finance's loan */
 const FUND_HEAD = PLEDGE_HEAD.flatMap(f => f[0] === 'client' ? [f, ['pledgeName', 'Pledge name *', 'text', {req: 1}]]
-  : f[0] === 'loan' ? [['loan', 'Finance loan amount (₹)', 'num'], ['finance', 'Finance name *', 'text', {req: 1, list: 'dlFirms'}]] : [f]);
+  : f[0] === 'loan' ? [['loan', 'Finance loan amount (₹)', 'num'], ['finance', 'Finance name *', 'firm', {req: 1}]] : [f]);
 const EXP_CATS = ['Poster', 'Rent', 'EB', 'Labour', 'Food', 'Petrol'];
 const STATUS = {opts: ['Active', 'Closed']};
 const LISTS_UI = {
@@ -1048,6 +1049,8 @@ function openItem(k, id){
     if (type === 'photos') { ipics[key] = arr(r[key]).slice();
       return `<div class="photos full" data-pf="${key}"><span class="lbl">${label}</span><div class="thumbs"></div>
         <label class="btn ghost dark upl">Add photo<input type="file" accept="image/*" multiple hidden data-pick="${key}"></label></div>`; }
+    if (type === 'firm') { const cur = (r[key] || '').trim(), list = firmList(); if (cur && !list.includes(cur)) list.unshift(cur);
+      return `<label>${label}<select data-firm="${key}"${req}><option value="">Choose finance</option>${list.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="*">Other (type the name)</option></select><input name="${key}" value="${esc(cur)}" placeholder="Type the finance name" aria-label="Other finance name" style="margin-top:8px" hidden></label>`; }
     const ctl = type === 'area' ? `<textarea name="${key}" rows="2">${v}</textarea>`
       : type === 'select' ? `<select name="${key}">${o.opts.map(x => `<option${(r[key] || o.opts[0]) === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`
       : type === 'date' ? `<input name="${key}" type="date" value="${v || (o.req ? today() : '')}"${req}>`
@@ -1093,6 +1096,10 @@ ov.addEventListener('click', async e => { const b = e.target.closest('[data-idel
   b.disabled = true; b.textContent = 'Deleting…';
   try { await call('apiDeleteItem', pin, k, id); items[k] = items[k].filter(x => x.id !== id); closeOv(); toast('Deleted'); renderList(k); remindBar(); }
   catch(err){ fail(err); b.disabled = false; b.textContent = 'Delete'; } });
+
+/* finance dropdown on these forms: the hidden box holds the value; "Other" shows it */
+sheet.addEventListener('change', e => { const sel = e.target.closest('[data-firm]'); if (!sel) return; const inp = sel.form.elements[sel.dataset.firm], o = sel.value === '*';
+  inp.value = o ? '' : sel.value; inp.hidden = !o; inp.required = o; if (o) inp.focus(); });
 
 /* photo fields on these forms (jewel photo, bill copy) */
 function drawPics(key){ const box = sheet.querySelector(`[data-pf="${key}"] .thumbs`); if (!box) return;
