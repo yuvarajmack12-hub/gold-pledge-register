@@ -549,7 +549,9 @@ const goldTxt = r => (+r.k22 || +r.k18) ? [+r.k22 ? '22K ' + gm(r.k22) : '', +r.
 const arr = v => Array.isArray(v) ? v : (() => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } })();
 const paidOf = r => +r.commPaid || 0;
 /* payout for a case: the amount typed, else 0.85% of its loan (only for cases with a firm) */
-const payOf = r => +r.payout > 0 ? +r.payout : r.firm ? Math.round((+r.loan || 0) * 0.85) / 100 : 0;
+/* cases brought in from the old Excel carry op "Old case": their payout is already settled, so none is counted */
+const isOldCase = r => r.op === 'Old case';
+const payOf = r => isOldCase(r) ? 0 : +r.payout > 0 ? +r.payout : r.firm ? Math.round((+r.loan || 0) * 0.85) / 100 : 0;
 const commBal = r => Math.max(0, Math.round((payOf(r) - paidOf(r)) * 100) / 100);
 const commState = r => !payOf(r) ? '' : paidOf(r) >= payOf(r) ? 'received' : paidOf(r) > 0 ? 'partial' : 'pending';
 const COMM_LABEL = {received: 'Paid', partial: 'Partly paid', pending: 'Pending'};
@@ -706,7 +708,7 @@ form.addEventListener('submit', async e => {
   const f = new FormData(form), g = k => String(f.get(k) || '').trim(), old = rows.find(r => r.id === editId) || {};
   const rec = {id: editId || '', client: g('client'), date: g('date'), contact: g('contact'), address: g('address'), op: old.op || '',
     weight: +g('weight') || 0, k22: +g('k22') || 0, k18: +g('k18') || 0, karat: old.karat || '', firm: g('firm'), loan: +g('loan') || 0, rate: +g('rate') || 0, ratePer: g('ratePer') || 'month', due: old.due || '', status: old.status || 'Active', items: g('items'), pieces: old.pieces || 0, netWeight: +g('netWeight') || 0,
-    goldRate: +g('goldRate') || 0, commPaid: old.commPaid || 0, commission: +g('commission') || 0, payout: commFor(g('loan')),
+    goldRate: +g('goldRate') || 0, commPaid: old.commPaid || 0, commission: +g('commission') || 0, payout: isOldCase(old) ? 0 : commFor(g('loan')),
     // fields no longer on the form: kept from the saved entry, or filled in automatically
     commDate: old.commDate || '',   // payout received is recorded in the Finance Payouts tab
     releaseDate: old.releaseDate || '', releaseAmt: old.releaseAmt || 0,
