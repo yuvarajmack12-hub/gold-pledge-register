@@ -213,6 +213,7 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
 .billdoc th{width:38%;background:#fbf2da;font-weight:600}
 .billdoc .bpics{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.billdoc .bpics img{width:calc(50% - 5px);height:240px;object-fit:cover;border-radius:8px;border:1px solid #d9c79a}
 .billdoc footer{margin-top:22px;padding:12px 14px;border:1.5px solid #c99a2e;border-radius:10px;background:#fffaf0;font-size:15px;line-height:1.7}
+.uplrow{display:flex;flex-wrap:wrap;gap:10px}
 </style>
 </head>
 <body>
@@ -284,7 +285,7 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
         <div class="photos">
           <span class="lbl">Pledge bill photos</span>
           <div id="thumbs" class="thumbs"></div>
-          <label class="btn ghost dark upl">Add bill photo<input id="photoIn" type="file" accept="image/*" multiple hidden></label>
+          <div class="uplrow"><label class="btn ghost dark upl">Take bill photo<input id="photoIn" type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost dark upl">From gallery<input id="photoGal" type="file" accept="image/*" multiple hidden></label></div>
           <p id="upMsg" class="msg"></p>
         </div>
         <div class="formacts"><button class="btn gold" id="saveBtn" type="submit">Save entry</button><button class="btn ghost dark" type="button" id="cancelBtn">Cancel</button></div>
@@ -669,9 +670,9 @@ function renderThumbs(){
   $('#thumbs').innerHTML = photos.map((p, i) => `<div class="th" data-i="${i}">${p.url ? `<img src="${esc(p.url)}" alt="Pledge bill">` : '<span>Loading…</span>'}<button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('');
   photos.forEach((p, i) => { if (!p.url) getPhoto(p.id).then(d => { p.url = d; const el = $(`#thumbs [data-i="${i}"]`); if (el) renderThumbs(); }).catch(() => {}); });
   $('#saveBtn').disabled = uploading > 0;
-  $('#upMsg').textContent = uploading ? 'Uploading ' + uploading + ' photo' + (uploading > 1 ? 's' : '') + '…' : (photos.length ? '' : 'Take a photo of the pledge bill or pick one from the gallery.');
+  $('#upMsg').textContent = uploading ? 'Uploading ' + uploading + ' photo' + (uploading > 1 ? 's' : '') + '…' : (photos.length ? '' : 'Take a photo of the pledge bill or pick from the gallery, up to 10.');
 }
-$('#photoIn').addEventListener('change', async e => {
+['#photoIn', '#photoGal'].forEach(q => $(q).addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, 10 - photos.length); e.target.value = '';
   for (const f of files) {
     uploading++; renderThumbs();
@@ -679,7 +680,7 @@ $('#photoIn').addEventListener('change', async e => {
     catch(err){ fail(err); }
     uploading--; renderThumbs();
   }
-});
+}));
 $('#thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return;
   const [p] = photos.splice(+b.dataset.rm, 1);
   if (p && newUploads.includes(p.id)) { newUploads = newUploads.filter(x => x !== p.id); call('apiTrashPhotos', pin, [p.id]).catch(() => {}); }
@@ -1051,7 +1052,7 @@ function openItem(k, id){
   const inp = ([key, label, type, o = {}]) => { const v = esc(r[key] ?? ''), req = o.req ? ' required' : '';
     if (type === 'photos') { ipics[key] = arr(r[key]).slice();
       return `<div class="photos full" data-pf="${key}"><span class="lbl">${label}</span><div class="thumbs"></div>
-        <label class="btn ghost dark upl">Add photo<input type="file" accept="image/*" multiple hidden data-pick="${key}"></label></div>`; }
+        <div class="uplrow"><label class="btn ghost dark upl">Take photo<input type="file" accept="image/*" capture="environment" hidden data-pick="${key}"></label><label class="btn ghost dark upl">From gallery<input type="file" accept="image/*" multiple hidden data-pick="${key}"></label></div></div>`; }
     if (type === 'firm') { const cur = (r[key] || '').trim(), list = firmList(); if (cur && !list.includes(cur)) list.unshift(cur);
       return `<label>${label}<select data-firm="${key}"${req}><option value="">Choose finance</option>${list.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="*">Other (type the name)</option></select><input name="${key}" value="${esc(cur)}" placeholder="Type the finance name" aria-label="Other finance name" style="margin-top:8px" hidden></label>`; }
     const ctl = type === 'area' ? `<textarea name="${key}" rows="2">${v}</textarea>`
