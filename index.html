@@ -303,7 +303,7 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
     <section id="v-firms" class="view">
       <div id="firmList">
         <div class="rhead"><h2>Finance payouts</h2></div>
-        <p class="msg" style="margin:-6px 0 12px">Tap a finance to see its payout statement, record a payment it made, or share the pending cases.</p>
+        <p class="msg" style="margin:-6px 0 12px">Tap Manappuram to see its payout statement, record a payment it made, or share the pending cases.</p>
         <table class="stack" id="firmsT">
           <thead><tr><th>Finance</th><th class="n">Cases</th><th class="n">Payout</th><th class="n">Received</th><th class="n">Balance</th><th>Last payment</th></tr></thead>
           <tbody></tbody>
@@ -782,7 +782,8 @@ const firmCases = f => sorted().filter(r => (r.firm || '').trim() === f && payOf
 function renderFirms(){
   if (stFirm) return renderStmt();
   $('#firmList').hidden = false; $('#firmStmt').hidden = true;
-  const names = uniq('firm');
+  /* the owner collects payouts from Manappuram only; other spellings of it still show */
+  const names = uniq('firm').filter(f => /^manap+uram/i.test(f)); if (!names.length) names.push('Manappuram');
   const list = names.map(f => { const a = firmCases(f); const lp = payments.filter(p => p.firm === f).sort((x, y) => y.date.localeCompare(x.date))[0];
     return {f, n: a.length, c: a.reduce((t, r) => t + payOf(r), 0), p: a.reduce((t, r) => t + paidOf(r), 0), b: a.reduce((t, r) => t + commBal(r), 0), last: lp ? lp.date : ''}; })
     .sort((a, b) => b.b - a.b);
