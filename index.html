@@ -68,7 +68,7 @@ main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 60px}
 .status{margin:0;padding:10px max(4vw,16px);background:var(--soft);color:var(--mut);font-size:14px;text-align:center}
 .preview{background:#fff4d6;color:#6b4b00}
 /* register */
-.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.filters #q{grid-column:span 2}.lfil{margin-bottom:6px}.lfil .lq{grid-column:span 2}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.filters #q,.filters #cq{grid-column:span 2}.lfil{margin-bottom:6px}.lfil .lq{grid-column:span 2}
 .count{color:var(--mut);font-size:14px;margin:10px 0}
 table{width:100%;border-collapse:collapse}
 th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line)}
@@ -126,7 +126,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);cursor:default}
 @media(max-width:700px){
  .st-f{grid-template-columns:1fr 1fr}.rcv-g{grid-template-columns:1fr 1fr}.rcv-g label:last-child{grid-column:1/-1}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}
- .filters{grid-template-columns:1fr 1fr}.filters #q{grid-column:1/-1}.lfil .lq{grid-column:1/-1}
+ .filters{grid-template-columns:1fr 1fr}.filters #q,.filters #cq{grid-column:1/-1}.lfil .lq{grid-column:1/-1}
  .grid{grid-template-columns:1fr}
  table{font-size:15px}.stack thead{display:none}
  .stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -293,7 +293,15 @@ tfoot td{border-top-color:rgba(214,165,58,.55);color:#f3d58a}
     </section>
 
     <section id="v-clients" class="view">
-      <input id="cq" type="search" placeholder="Search clients" aria-label="Search clients">
+      <div class="filters">
+        <input id="cq" type="search" placeholder="Search name, phone, address" aria-label="Search clients">
+        <select id="cFirm" aria-label="Finance"></select>
+        <input id="cMonth" type="month" aria-label="Last visit month" title="Last visit month">
+        <select id="cEntries" aria-label="Entries"><option value="">All entries</option><option value="repeat">Repeat (2+ entries)</option><option value="single">Single entry</option></select>
+        <select id="cComm" aria-label="Commission"><option value="">Any commission</option><option value="yes">With commission</option><option value="no">No commission</option></select>
+        <select id="cSort" aria-label="Sort clients"><option value="name">Sort: Name</option><option value="recent">Sort: Latest</option><option value="loan">Sort: Loan</option><option value="gold">Sort: Gold</option><option value="commission">Sort: Comm.</option><option value="entries">Sort: Entries</option></select>
+        <button id="clearCF" class="ghost dark">Clear</button>
+      </div>
       <p class="count" id="ccount"></p>
       <table class="stack" id="cliT">
         <thead><tr><th>Client</th><th>Contact</th><th>Address</th><th class="n">Entries</th><th class="n">Gold</th><th class="n">Loan</th><th class="n">Commission</th><th>Last visit</th></tr></thead>
@@ -586,6 +594,7 @@ function render(){
   $('#dlClients').innerHTML = uniq('client').map(v => `<option value="${esc(v)}">`).join('');
   $('#dlFirms').innerHTML = firmList().map(v => `<option value="${esc(v)}">`).join(''); syncFirm();
   opts($('#fFirm'), uniq('firm'), 'All finances');
+  opts($('#cFirm'), uniq('firm'), 'All finances');
   if (view === 'register') renderRegister(); else if (view === 'clients') renderClients(); else if (view === 'reports') renderReports(); else if (view === 'firms') renderFirms(); else if (LISTS_UI[view]) renderList(view);
 }
 
@@ -615,22 +624,39 @@ function clientGroups(){
   const g = new Map();
   for (const r of sorted()) {
     const key = (r.contact || '').replace(/\D/g, '').slice(-10) || (r.client || '').trim().toLowerCase();
-    if (!g.has(key)) g.set(key, {client: r.client, contact: r.contact, address: r.address, n: 0, w: 0, l: 0, c: 0, last: r.date});
-    const x = g.get(key); x.n++; x.w += goldOf(r); x.l += Number(r.loan) || 0; x.c += Number(r.commission) || 0; if (!x.address && r.address) x.address = r.address;
+    if (!g.has(key)) g.set(key, {client: r.client, contact: r.contact, address: r.address, n: 0, w: 0, l: 0, c: 0, last: r.date, firms: new Set()});
+    const x = g.get(key); x.n++; x.w += goldOf(r); x.l += Number(r.loan) || 0; x.c += Number(r.commission) || 0;
+    if (!x.address && r.address) x.address = r.address;
+    if (r.firm) x.firms.add(r.firm.trim());
   }
   return [...g.values()];
 }
 function renderClients(){
-  const q = $('#cq').value.trim().toLowerCase();
-  const list = clientGroups().filter(c => !q || [c.client, c.contact, c.address].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => a.client.localeCompare(b.client));
-  $('#ccount').textContent = list.length + ' clients';
+  const q = $('#cq').value.trim().toLowerCase(), firm = $('#cFirm').value, m = $('#cMonth').value;
+  const en = $('#cEntries').value, cm = $('#cComm').value, sortBy = $('#cSort').value || 'name';
+  const all = clientGroups();
+  const list = all.filter(c =>
+    (!q || [c.client, c.contact, c.address].join(' ').toLowerCase().includes(q)) &&
+    (!firm || c.firms.has(firm)) &&
+    (!m || (c.last || '').startsWith(m)) &&
+    (!en || (en === 'repeat' ? c.n >= 2 : c.n === 1)) &&
+    (!cm || (cm === 'yes' ? c.c > 0 : c.c <= 0))
+  ).sort((a, b) =>
+    sortBy === 'recent' ? (b.last || '').localeCompare(a.last || '') || a.client.localeCompare(b.client) :
+    sortBy === 'loan' ? b.l - a.l || a.client.localeCompare(b.client) :
+    sortBy === 'gold' ? b.w - a.w || a.client.localeCompare(b.client) :
+    sortBy === 'commission' ? b.c - a.c || a.client.localeCompare(b.client) :
+    sortBy === 'entries' ? b.n - a.n || a.client.localeCompare(b.client) :
+    a.client.localeCompare(b.client));
+  $('#ccount').textContent = list.length === all.length ? all.length + ' clients' : list.length + ' of ' + all.length + ' clients';
   $('#cliT tbody').innerHTML = list.map(c => `<tr data-q="${esc(c.contact || c.client)}">
     <td class="c">${esc(c.client)}</td><td class="nw">${esc(c.contact)}</td><td>${esc(c.address)}</td>
     <td class="n">${c.n}</td><td class="n">${esc(gm(c.w))}</td><td class="n">${esc(inr(c.l))}</td><td class="n money">${esc(inr(c.c))}</td><td class="nw">${esc(fmtD(c.last))}</td></tr>`).join('')
-    || `<tr><td colspan="8" class="empty">No clients yet.</td></tr>`;
+    || `<tr><td colspan="8" class="empty">${all.length ? 'No clients match these filters.' : 'No clients yet.'}</td></tr>`;
 }
 $('#cq').addEventListener('input', renderClients);
+['#cFirm', '#cMonth', '#cEntries', '#cComm', '#cSort'].forEach(s => $(s).addEventListener('change', renderClients));
+$('#clearCF').addEventListener('click', () => { ['#cq', '#cFirm', '#cMonth', '#cEntries', '#cComm'].forEach(s => $(s).value = ''); $('#cSort').value = 'name'; renderClients(); });
 $('#cliT tbody').addEventListener('click', e => { const tr = e.target.closest('tr[data-q]'); if (!tr) return;
   ['#fFirm', '#fMonth', '#fComm'].forEach(s => $(s).value = ''); $('#q').value = tr.dataset.q; go('register'); });
 
