@@ -876,7 +876,7 @@ function stmtText(){
   const d = stmtData(), period = d.from || d.to ? `${d.from ? fmtD(d.from) : 'start'} to ${d.to ? fmtD(d.to) : fmtD(today())}` : 'All cases till ' + fmtD(today());
   const line = (r, i) => `${i + 1}. ${fmtD(r.date)} ${r.client} - loan ${inr(r.loan)} - payout ${inr(payOf(r))}` + (paidOf(r) ? ` - paid ${inr(paidOf(r))}` + (r.commDate ? ' on ' + fmtD(r.commDate) : '') : '') + (commBal(r) ? ` - balance ${inr(commBal(r))}` : '');
   const paid = d.cases.filter(r => commState(r) === 'received'), due = d.cases.filter(r => commBal(r) > 0);
-  return [`*S.M GOLD*`, `*Payout statement - ${stFirm}*`, period, '',
+  return [`*S.M AGENCIES*`, `*Payout statement - ${stFirm}*`, period, '',
     `*Pending payout (${due.length})*`, ...(due.length ? due.map(line) : ['None']), '',
     `*Fully paid (${paid.length})*`, ...(paid.length ? paid.map(line) : ['None']), '',
     `*Payments received*`, ...(d.pays.length ? d.pays.map(p => `${fmtD(p.date)} - ${inr(p.amount)}` + (p.note ? ' (' + p.note + ')' : '')) : ['None']), '',
@@ -901,7 +901,7 @@ function stmtHtml(forPdf){
     h1{font-size:22px;margin:0;color:#6e1a2b}h2{font-size:15px;margin:2px 0 2px}h3{font-size:13px;margin:16px 0 4px;color:#6e1a2b}
     .sub{color:#555;margin:0 0 10px}.sum{width:100%;border-collapse:collapse;margin:6px 0 4px}.sum td{border:1px solid #c9a24a;padding:6px 8px;text-align:center;font-size:12px}
     .sum b{display:block;font-size:15px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #aaa;padding:4px 6px;text-align:left}th{background:#f3ece0}.n{text-align:right}
-  </style></head><body><h1>S.M GOLD</h1><h2>Payout statement: ${esc(stFirm)}</h2><p class="sub">${esc(period)} · printed ${esc(fmtD(today()))}</p>
+  </style></head><body><h1>S.M AGENCIES</h1><h2>Payout statement: ${esc(stFirm)}</h2><p class="sub">${esc(period)} · printed ${esc(fmtD(today()))}</p>
     <table class="sum"><tr><td>Total payout<b>${esc(rs(d.c))}</b></td><td>Received<b>${esc(rs(d.p))}</b></td><td>Balance to receive<b>${esc(rs(d.b))}</b></td></tr></table>
     <h3>Pending payout (${due.length} case${due.length === 1 ? '' : 's'})</h3>${due.length ? tbl(['#', 'Date', 'Client', 'Loan', 'Payout', 'Received', 'Paid on', 'Balance'], dueRows) : '<p>None</p>'}
     <h3>Fully paid (${paid.length} case${paid.length === 1 ? '' : 's'})</h3>${paid.length ? tbl(['#', 'Date', 'Client', 'Loan', 'Payout', 'Paid on'], paidRows) : '<p>None</p>'}
